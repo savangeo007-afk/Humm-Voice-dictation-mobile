@@ -1,9 +1,9 @@
 import React, {useCallback} from 'react';
 import {View, Text, Pressable, StyleSheet} from 'react-native';
 import Animated from 'react-native-reanimated';
-import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import {Check} from 'lucide-react-native';
 import {Theme} from '../../theme';
+import {useHaptics} from '../../hooks/useHaptics';
 import {useSpringPress} from '../../hooks/useSpringPress';
 import MorphicCard from '../MorphicCard';
 
@@ -14,18 +14,10 @@ type PlanCardProps = {
   price?: string;
 };
 
-const FREE_FEATURES = [
-  'Basic voice dictation',
-  'Up to 5 dictionary entries',
-  'English language support',
-  'Local processing',
-];
+const FREE_FEATURES = ['Up to 5 dictionary entries'];
 
 const PREMIUM_FEATURES = [
-  'Unlimited voice dictation',
   'Unlimited dictionary entries',
-  'All languages supported',
-  'Cloud processing with Sarvam AI',
   'Personal contexts',
   'Priority support',
 ];
@@ -37,16 +29,16 @@ export default function PlanCard({
   price,
 }: PlanCardProps) {
   const {animatedStyle, onPressIn, onPressOut} = useSpringPress(0.96);
+  const playHaptic = useHaptics();
 
   const handlePress = useCallback(() => {
-    ReactNativeHapticFeedback.trigger('impactLight');
+    playHaptic();
     onPress();
-  }, [onPress]);
+  }, [onPress, playHaptic]);
 
   const isFree = plan === 'free';
   const title = isFree ? 'Free Forever' : 'Premium';
   const features = isFree ? FREE_FEATURES : PREMIUM_FEATURES;
-  const glowColor = selected ? Theme.colors.orange : undefined;
 
   return (
     <Animated.View style={animatedStyle}>
@@ -54,7 +46,7 @@ export default function PlanCard({
         onPress={handlePress}
         onPressIn={onPressIn}
         onPressOut={onPressOut}>
-        <MorphicCard glowColor={glowColor}>
+        <MorphicCard>
           <Text style={styles.title}>{title}</Text>
           {!isFree && price && <Text style={styles.price}>{price}</Text>}
           <View style={styles.featureList}>

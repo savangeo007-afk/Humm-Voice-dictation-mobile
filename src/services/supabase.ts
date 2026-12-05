@@ -1,10 +1,13 @@
 import 'react-native-url-polyfill/auto';
 import {createClient} from '@supabase/supabase-js';
+import {NativeModules, Platform} from 'react-native';
 import {storage} from './storage';
 
 const SUPABASE_URL = 'https://xuywudntgfvuxunkdnlo.supabase.co';
-const SUPABASE_ANON_KEY =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh1eXd1ZG50Z2Z2dXh1bmtkbmxvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUwMDczOTYsImV4cCI6MjA5MDU4MzM5Nn0.qwj10ZGWTsjfY6QkqmcHhQDZ2doQilBl1PI6DuxpNBs';
+// Use Supabase "publishable" API key (safe for client apps).
+// Avoid embedding JWT anon keys in the repo.
+const SUPABASE_PUBLISHABLE_KEY =
+  'sb_publishable_gdA5itChK9NT_BVTx7xq2A_kPMTy-XV';
 
 const MMKVStorageAdapter = {
   getItem: (key: string): string | null => {
@@ -14,15 +17,34 @@ const MMKVStorageAdapter = {
     storage.set(key, value);
   },
   removeItem: (key: string): void => {
-    storage.delete(key);
+    storage.remove(key);
   },
 };
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-  auth: {
-    storage: MMKVStorageAdapter,
-    autoRefreshToken: true,
-    persistSession: true,
-    detectSessionInUrl: false,
+const developmentBackend =
+  Platform.OS === 'android' ? NativeModules.HummBridge : undefined;
+
+export const developmentAccountNamespace: string | undefined =
+  developmentBackend?.developmentSupabaseUrl
+    ? new URL(developmentBackend.developmentSupabaseUrl).host
+    : undefined;
+
+export const dictationBackend = {
+  url: developmentBackend?.developmentSupabaseUrl || SUPABASE_URL,
+  key:
+    developmentBackend?.developmentSupabasePublishableKey ||
+    SUPABASE_PUBLISHABLE_KEY,
+};
+
+export const supabase = createClient(
+  dictationBackend.url,
+  dictationBackend.key,
+  {
+    auth: {
+      storage: MMKVStorageAdapter,
+      autoRefreshToken: true,
+      persistSession: true,
+      detectSessionInUrl: false,
+    },
   },
-});
+);

@@ -18,7 +18,7 @@ Accessing the Microphone for transcription.
 
 Communicating with the parent app's shared container (App Groups).
 
-Making network requests to OpenAI/Sarvam APIs.
+Making network requests for a future dictation integration.
 
 Audio Playback: Required to play the success/interaction sounds via the extension.
 

@@ -2,15 +2,25 @@ import React, {useState, useCallback} from 'react';
 import {View, Text, ScrollView, StyleSheet} from 'react-native';
 import {Theme} from '../theme';
 import {useApp} from '../context/AppContext';
-import {deleteCustomDictionaryEntry} from '../services/database';
 import MorphicButton from '../components/MorphicButton';
+import MorphicCard from '../components/MorphicCard';
 import MorphicInput from '../components/MorphicInput';
 import MorphicBottomSheet from '../components/MorphicBottomSheet';
 import DictionaryCard from '../components/DictionaryCard';
+import EmptyDictionaryArt from '../components/EmptyDictionaryArt';
+import AccountSyncStatus from '../components/settings/AccountSyncStatus';
 import type {DictionaryEntry} from '../types';
 
 export function CustomDictionaryContent() {
-  const {customDictionary, setCustomDictionary} = useApp();
+  const {
+    customDictionary,
+    dictionaryUnavailable,
+    recoveredDictionary,
+    dismissRecoveredDictionary,
+    saveDictionaryEntry,
+    deleteDictionaryEntry,
+  } = useApp();
+  const [recoveredId, setRecoveredId] = useState<string>();
   const [sheetVisible, setSheetVisible] = useState(false);
   const [deleteSheetVisible, setDeleteSheetVisible] = useState(false);
   const [editingEntry, setEditingEntry] = useState<DictionaryEntry | null>(
@@ -23,6 +33,7 @@ export function CustomDictionaryContent() {
   const [correctWord, setCorrectWord] = useState('');
 
   const handleAdd = useCallback(() => {
+    setRecoveredId(undefined);
     setEditingEntry(null);
     setWrongWord('');
     setCorrectWord('');
@@ -30,11 +41,26 @@ export function CustomDictionaryContent() {
   }, []);
 
   const handleEdit = useCallback((entry: DictionaryEntry) => {
+    setRecoveredId(undefined);
     setEditingEntry(entry);
-    setWrongWord(entry.wrong);
-    setCorrectWord(entry.correct);
+    setWrongWord(entry.wrong ?? '');
+    setCorrectWord(entry.correct ?? '');
     setSheetVisible(true);
   }, []);
+
+  function reviewSaved(entry: DictionaryEntry & {serverId?: string}) {
+    setRecoveredId(entry.id);
+    setEditingEntry(
+      customDictionary.find(item =>
+        entry.serverId
+          ? item.id === entry.serverId
+          : Boolean(entry.wrong) && item.wrong === entry.wrong,
+      ) ?? null,
+    );
+    setWrongWord(entry.wrong ?? '');
+    setCorrectWord(entry.correct ?? '');
+    setSheetVisible(true);
+  }
 
   const handleDeletePrompt = useCallback((entry: DictionaryEntry) => {
     setDeletingEntry(entry);
@@ -43,34 +69,22 @@ export function CustomDictionaryContent() {
 
   const handleDeleteConfirm = useCallback(() => {
     if (deletingEntry) {
-      const updated = customDictionary.filter(e => e.id !== deletingEntry.id);
-      setCustomDictionary(updated);
-      deleteCustomDictionaryEntry(deletingEntry.id);
+      deleteDictionaryEntry(deletingEntry);
     }
     setDeleteSheetVisible(false);
     setDeletingEntry(null);
-  }, [deletingEntry, customDictionary, setCustomDictionary]);
+  }, [deletingEntry, deleteDictionaryEntry]);
 
   const handleSave = useCallback(() => {
-    if (!wrongWord.trim() || !correctWord.trim()) {
+    const wrong = wrongWord.trim();
+    const correct = correctWord.trim();
+    if (!wrong || !correct) {
       return;
     }
-
-    if (editingEntry) {
-      setCustomDictionary(
-        customDictionary.map(e =>
-          e.id === editingEntry.id
-            ? {...e, wrong: wrongWord.trim(), correct: correctWord.trim()}
-            : e,
-        ),
-      );
-    } else {
-      const newEntry: DictionaryEntry = {
-        id: Date.now().toString(),
-        wrong: wrongWord.trim(),
-        correct: correctWord.trim(),
-      };
-      setCustomDictionary([...customDictionary, newEntry]);
+    saveDictionaryEntry({wrong, correct}, editingEntry ?? undefined);
+    if (recoveredId) {
+      dismissRecoveredDictionary(recoveredId);
+      setRecoveredId(undefined);
     }
 
     setSheetVisible(false);
@@ -81,8 +95,9 @@ export function CustomDictionaryContent() {
     wrongWord,
     correctWord,
     editingEntry,
-    customDictionary,
-    setCustomDictionary,
+    saveDictionaryEntry,
+    recoveredId,
+    dismissRecoveredDictionary,
   ]);
 
   return (
@@ -94,9 +109,6 @@ export function CustomDictionaryContent() {
         <View style={styles.header}>
           <View style={styles.headerText}>
             <Text style={styles.title}>Custom Dictionary</Text>
-            <Text style={styles.subtitle}>
-              Correct recurring transcription errors
-            </Text>
           </View>
           <MorphicButton
             variant="outline"
@@ -105,22 +117,49 @@ export function CustomDictionaryContent() {
             onPress={handleAdd}
           />
         </View>
+        <Text style={styles.description}>
+          Correct recurring transcription errors.
+        </Text>
 
-        {customDictionary.length === 0 ? (
-          <View style={styles.emptyContainer}>
-            <Text style={styles.emptyText}>
-              Add words that get transcribed incorrectly
+        <AccountSyncStatus />
+        {customDictionary.length === 0 && !dictionaryUnavailable && (
+          <MorphicCard style={styles.emptyCard}>
+            <View style={styles.emptyContent}>
+              <EmptyDictionaryArt />
+              <Text style={styles.emptyText}>
+                Add words that get transcribed incorrectly
+              </Text>
+            </View>
+          </MorphicCard>
+        )}
+        {customDictionary.map(entry => (
+          <DictionaryCard
+            key={entry.id}
+            entry={entry}
+            onEdit={handleEdit}
+            onDelete={handleDeletePrompt}
+          />
+        ))}
+        {recoveredDictionary.length > 0 && (
+          <View>
+            <Text style={[styles.subtitle, styles.recoveredTitle]}>
+              Saved dictionary edits
             </Text>
+            {recoveredDictionary.map(entry => (
+              <DictionaryCard
+                key={entry.id}
+                entry={entry}
+                onEdit={() => reviewSaved(entry)}
+              />
+            ))}
           </View>
-        ) : (
-          customDictionary.map(entry => (
-            <DictionaryCard
-              key={entry.id}
-              entry={entry}
-              onEdit={handleEdit}
-              onDelete={handleDeletePrompt}
-            />
-          ))
+        )}
+        {customDictionary.length === 0 && dictionaryUnavailable && (
+          <MorphicCard>
+            <Text style={[styles.emptyText, styles.unavailableText]}>
+              Dictionary is unavailable right now
+            </Text>
+          </MorphicCard>
         )}
 
         <View style={styles.bottomSpacer} />
@@ -176,6 +215,8 @@ export function CustomDictionaryContent() {
 }
 
 const styles = StyleSheet.create({
+  recoveredTitle: {marginBottom: Theme.spacing.sm},
+  unavailableText: {textAlign: 'left'},
   container: {
     flex: 1,
     backgroundColor: Theme.colors.background,
@@ -191,7 +232,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: Theme.spacing.xxl,
+    marginBottom: Theme.spacing.md,
   },
   headerText: {
     flex: 1,
@@ -203,14 +244,25 @@ const styles = StyleSheet.create({
     color: Theme.colors.white,
     marginBottom: Theme.spacing.xs,
   },
+  description: {
+    fontFamily: Theme.typography.interSemiBold,
+    fontSize: 14,
+    lineHeight: 21,
+    color: Theme.colors.textSecondary,
+    marginBottom: Theme.spacing.xxl,
+  },
   subtitle: {
     fontFamily: Theme.typography.inter,
     fontSize: 14,
     color: Theme.colors.textSecondary,
   },
-  emptyContainer: {
-    paddingVertical: Theme.spacing.xxxl,
+  emptyCard: {
     alignItems: 'center',
+    paddingVertical: Theme.spacing.lg,
+  },
+  emptyContent: {
+    alignItems: 'center',
+    gap: Theme.spacing.md,
   },
   emptyText: {
     fontFamily: Theme.typography.inter,

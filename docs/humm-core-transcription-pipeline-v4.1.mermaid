@@ -1,0 +1,64 @@
+---
+title: Humm Android transcription pipeline v4.1
+---
+flowchart TD
+    tap(["Floating pill: Transcribe or Translate"]) --> network{"Online?"}
+
+    subgraph start["Start and check eligibility"]
+        network -->|Yes| capture["Start microphone and waveform immediately<br/>Buffer ordered audio on device"]
+        network -->|Yes| lookup["Read plan and wallet eligibility<br/>GET Supabase dictation-plan"]
+        refresh["Attempt refresh every five seconds while Android permits<br/>Also refresh on sign-in, reconnect and confirmed purchase"] --> lookup
+        lookup -->|Valid response| cache["Save verified plan on device<br/>Scope to the account and backend"]
+        lookup -->|Confirmed billing denial| wallet["Stop capture, cancel the stream and discard audio<br/>Show the Free plan or wallet credit message"]
+        network -->|No| offline{"Last verified plan?"}
+        cache -.-> offline
+        offline -->|Eligible| offlineMic["Record locally"]
+        offline -->|Free or insufficient credit| wallet
+        offline -->|Unknown| connect["Connect to check the plan before recording"]
+    end
+
+    subgraph transport["Send audio and recover"]
+        capture --> privacy{"Privacy Mode?"}
+        privacy -->|Off| live{"Supabase live admission<br/>Runs in parallel with the plan lookup"}
+        live -->|Allowed| stream["Send buffered audio in order<br/>Soniox streaming with Deepgram fallback"]
+        live -->|Billing denied| wallet
+        stream -.->|Preview enabled| preview["Show live text in the floating pill"]
+        stream -->|Finish| final
+        stream -->|Connection or transport interrupted| recover["Try stream recovery or fetch settled result"]
+        recover -->|Stream restored| stream
+        recover -->|Settled result found| deliver
+        recover -->|Exhausted| hold
+        live -->|Live transport unavailable| hold
+        privacy -->|On, after Finish| hold["Hold finished audio locally while checking"]
+        lookup -.->|Resolved status| hold
+        hold -->|Eligible, or verified eligible cache after lookup failure| batch{"Supabase batch admission"}
+        hold -->|Billing denied| wallet
+        hold -->|Could not verify eligibility| checkError["Show plan check error"]
+        offlineMic -->|Finish| queue["Save finished audio to encrypted queue"]
+        capture -->|Offline when finished and verified eligible| queue
+        hold -->|Offline and verified eligible| queue
+        queue -->|Connection returns| batch
+        batch -->|Billing denied| wallet
+        batch -->|Allowed| speech["Run batch speech recognition"]
+        speech --> final
+    end
+
+    subgraph result["Finalize and deliver"]
+        final["Finalize transcription or translation<br/>Apply personalization, cleanup and tone"]
+        final --> settlement["Settle usage once<br/>Android settles the receipt in Privacy Mode"]
+        settlement -->|Billing denied| wallet
+        settlement -->|Settled| deliver{"Immediate result and original editor still valid?"}
+        deliver -->|Yes| insert["Attempt insertion"]
+        deliver -->|No| manual["Keep final text for manual use"]
+        insert --> history["Save history according to Privacy Mode"]
+        manual --> history
+    end
+
+    classDef device fill:#eaf4fb,stroke:#3879a4,color:#152d40
+    classDef backend fill:#e8f5ef,stroke:#46826b,color:#173728
+    classDef recovery fill:#fff5e5,stroke:#a87c38,color:#4c351a
+    classDef failure fill:#fbe9e9,stroke:#a95353,color:#4c2525
+    class tap,network,capture,cache,refresh,offline,offlineMic,privacy,preview,deliver,insert,manual,history device
+    class lookup,live,stream,batch,speech,final,settlement backend
+    class recover,hold,queue recovery
+    class wallet,connect,checkError failure

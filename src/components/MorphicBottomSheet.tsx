@@ -84,8 +84,9 @@ export default function MorphicBottomSheet({
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
       </Animated.View>
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.keyboardView}>
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.keyboardView}
+        keyboardVerticalOffset={0}>
         <Animated.View style={[styles.sheet, sheetStyle]}>
           <View style={styles.handle} />
           {children}
@@ -97,15 +98,16 @@ export default function MorphicBottomSheet({
 
 const styles = StyleSheet.create({
   overlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     justifyContent: 'flex-end',
     zIndex: 100,
   },
   backdrop: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: Theme.colors.overlay,
   },
   keyboardView: {
+    flex: 1,
     justifyContent: 'flex-end',
   },
   sheet: {
@@ -117,7 +119,7 @@ const styles = StyleSheet.create({
     borderColor: Theme.colors.border,
     padding: Theme.spacing.xl,
     paddingBottom: Theme.spacing.xxxl,
-    maxHeight: SCREEN_HEIGHT * 0.7,
+    maxHeight: SCREEN_HEIGHT * 0.9,
   },
   handle: {
     width: 40,

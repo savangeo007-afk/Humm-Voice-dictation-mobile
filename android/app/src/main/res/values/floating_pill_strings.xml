@@ -1,0 +1,18 @@
+<resources>
+    <string name="pill_open">Open Humm dictation</string>
+    <string name="pill_transcribe">Transcription</string>
+    <string name="pill_translate">Translation</string>
+    <string name="pill_cancel">Cancel and discard recording</string>
+    <string name="pill_finish">Finish recording</string>
+    <string name="pill_recording">Recording</string>
+    <string name="pill_starting">Starting microphone</string>
+    <string name="pill_processing">Processing</string>
+    <string name="pill_queued">Queued. Humm will process this when you reconnect.</string>
+    <string name="pill_retry">Record again</string>
+    <string name="pill_copy">Copy final text</string>
+    <string name="pill_resolve">Resolve dictation issue</string>
+    <string name="pill_appearance_size">Size</string>
+    <string name="pill_appearance_opacity">Opacity</string>
+    <string name="pill_appearance_size_value">%1$d dp</string>
+    <string name="pill_appearance_opacity_value">%1$d%%</string>
+</resources>

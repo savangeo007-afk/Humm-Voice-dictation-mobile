@@ -100,12 +100,6 @@ react-native-mmkv
 
 High-speed C++ based storage for syncing settings (Sound ON/OFF) between App and Extension/Overlay.
 
-whisper.rn
-
-^0.x
-
-Local transcription engine.
-
 5. Implementation & Configuration Guide
 
 A. Custom Morphic Switch (Instead of react-native-switch)
@@ -126,12 +120,17 @@ C. The "Elevated Dark" Theme Constants
 
 export const Theme = {
   colors: {
-    background: '#000000',
-    surface: '#0A0A0A',
-    border: '#1A1A1A',
+    background: '#121212',
+    surface: '#1E1E1E',
+    surfaceSecondary: '#2A2A2A',
+    border: '#333333',
     orange: '#FF9500', // Total Words
     green: '#34C759',  // WPM
     white: '#FFFFFF',  // Text/Streak
+    textPrimary: '#FFFFFF',
+    textSecondary: '#888888',
+    error: '#FF3B30',
+    overlay: 'rgba(0,0,0,0.85)',
   },
   spring: {
     damping: 18,

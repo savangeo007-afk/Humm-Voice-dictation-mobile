@@ -14,7 +14,7 @@ import type {PersonalContext} from '../types';
 type ContextCardProps = {
   context: PersonalContext;
   onEdit: (context: PersonalContext) => void;
-  onDelete: (context: PersonalContext) => void;
+  onDelete?: (context: PersonalContext) => void;
 };
 
 export default function ContextCard({
@@ -29,7 +29,7 @@ export default function ContextCard({
   }, [context, onEdit]);
 
   const handleDelete = useCallback(() => {
-    onDelete(context);
+    onDelete?.(context);
   }, [context, onDelete]);
 
   return (
@@ -46,11 +46,11 @@ export default function ContextCard({
           <View style={styles.row}>
             <View style={styles.mapping}>
               <Text style={styles.trigger} numberOfLines={1}>
-                {context.trigger}
+                {context.trigger?.trim() ? context.trigger : 'undefined'}
               </Text>
               <ArrowRight size={16} color={Theme.colors.textSecondary} />
               <Text style={styles.snippet} numberOfLines={1}>
-                {context.snippet}
+                {context.snippet?.trim() ? context.snippet : 'undefined'}
               </Text>
             </View>
             <View style={styles.actions}>
@@ -60,12 +60,14 @@ export default function ContextCard({
                 style={styles.actionBtn}>
                 <Pencil size={16} color={Theme.colors.textSecondary} />
               </Pressable>
-              <Pressable
-                onPress={handleDelete}
-                hitSlop={8}
-                style={styles.actionBtn}>
-                <Trash2 size={16} color={Theme.colors.error} />
-              </Pressable>
+              {onDelete && (
+                <Pressable
+                  onPress={handleDelete}
+                  hitSlop={8}
+                  style={styles.actionBtn}>
+                  <Trash2 size={16} color={Theme.colors.error} />
+                </Pressable>
+              )}
             </View>
           </View>
         </MorphicCard>

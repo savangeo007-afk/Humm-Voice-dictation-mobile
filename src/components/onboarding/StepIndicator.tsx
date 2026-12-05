@@ -6,6 +6,7 @@ import {Theme} from '../../theme';
 type StepIndicatorProps = {
   totalSteps: number;
   currentStep: number;
+  accessibilityLabel?: string;
 };
 
 function Dot({
@@ -29,9 +30,13 @@ function Dot({
 export default function StepIndicator({
   totalSteps,
   currentStep,
+  accessibilityLabel = `Step ${currentStep + 1} of ${totalSteps}`,
 }: StepIndicatorProps) {
   return (
-    <View style={styles.container}>
+    <View
+      accessible
+      accessibilityLabel={accessibilityLabel}
+      style={styles.container}>
       {Array.from({length: totalSteps}, (_, index) => (
         <Dot
           key={index}

@@ -1,64 +1,28 @@
 import type {NativeStackScreenProps} from '@react-navigation/native-stack';
 
-export type OnboardingParams = {
-  name?: string;
-  age?: string;
-  languages?: string[];
-  email?: string;
-};
-
 export type RootStackParamList = {
-  Home: undefined;
-  Splash: undefined;
-  GetStarted: undefined;
-  AboutYou: undefined;
-  LanguageHub: OnboardingParams | undefined;
-  SarvamIntro: OnboardingParams | undefined;
-  Auth: OnboardingParams | undefined;
-  PermissionsConsent: OnboardingParams | undefined;
-  OverlayPermissions: undefined;
-  Welcome: OnboardingParams | undefined;
   MainApp: undefined;
+  SettingsHub: undefined;
+  Invitations: undefined;
   PersonalDetails: undefined;
-  SarvamConfig: undefined;
-  BYOKHub: undefined;
+  FloatingPillRepair: undefined;
+  ManageHummKeyboard: undefined;
+  Translate: undefined;
+  AdvancedSettings: undefined;
   Billing: undefined;
+  Subscription: {onComplete?: () => void} | undefined;
 };
 
-export type SplashScreenProps = NativeStackScreenProps<
-  RootStackParamList,
-  'Splash'
->;
-export type GetStartedScreenProps = NativeStackScreenProps<
-  RootStackParamList,
-  'GetStarted'
->;
-export type AboutYouScreenProps = NativeStackScreenProps<
-  RootStackParamList,
-  'AboutYou'
->;
-export type LanguageHubScreenProps = NativeStackScreenProps<
-  RootStackParamList,
-  'LanguageHub'
->;
-export type SarvamIntroScreenProps = NativeStackScreenProps<
-  RootStackParamList,
-  'SarvamIntro'
->;
-export type AuthScreenProps = NativeStackScreenProps<
-  RootStackParamList,
-  'Auth'
->;
-export type PermissionsConsentScreenProps = NativeStackScreenProps<
-  RootStackParamList,
-  'PermissionsConsent'
->;
-export type WelcomeScreenProps = NativeStackScreenProps<
-  RootStackParamList,
-  'Welcome'
->;
+type DictationSetupParamList = RootStackParamList & {
+  OverlayPermissions:
+    | {
+        autoContinueOnGranted?: boolean;
+      }
+    | undefined;
+};
+
 export type OverlayPermissionsScreenProps = NativeStackScreenProps<
-  RootStackParamList,
+  DictationSetupParamList,
   'OverlayPermissions'
 >;
 export type MainAppScreenProps = NativeStackScreenProps<
@@ -69,17 +33,18 @@ export type PersonalDetailsScreenProps = NativeStackScreenProps<
   RootStackParamList,
   'PersonalDetails'
 >;
-export type SarvamConfigScreenProps = NativeStackScreenProps<
+export type AdvancedSettingsScreenProps = NativeStackScreenProps<
   RootStackParamList,
-  'SarvamConfig'
->;
-export type BYOKHubScreenProps = NativeStackScreenProps<
-  RootStackParamList,
-  'BYOKHub'
+  'AdvancedSettings'
 >;
 export type BillingScreenProps = NativeStackScreenProps<
   RootStackParamList,
   'Billing'
+>;
+
+export type SubscriptionScreenProps = NativeStackScreenProps<
+  RootStackParamList,
+  'Subscription'
 >;
 
 declare global {

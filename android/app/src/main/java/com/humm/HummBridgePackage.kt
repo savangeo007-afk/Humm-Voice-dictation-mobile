@@ -12,9 +12,15 @@ class HummBridgePackage : ReactPackage {
 
   override fun createNativeModules(
     reactContext: ReactApplicationContext
-  ): List<NativeModule> = listOf(HummBridgeModule(reactContext))
+  ): List<NativeModule> = listOf(
+    HummBridgeModule(reactContext),
+    ProfilePhotoModule(reactContext),
+  )
 
   override fun createViewManagers(
     reactContext: ReactApplicationContext
-  ): List<ViewManager<*, *>> = emptyList()
+  ): List<ViewManager<*, *>> = listOf(
+    FloatingPillAppearanceManager(),
+    TutorialVideoManager(),
+  )
 }

@@ -7,7 +7,7 @@ import Animated, {
   interpolateColor,
   interpolate,
 } from 'react-native-reanimated';
-import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
+import {useHaptics} from '../hooks/useHaptics';
 import {Theme} from '../theme';
 
 const TRACK_WIDTH = 52;
@@ -17,17 +17,22 @@ const THUMB_MARGIN = 2;
 const TRAVEL = TRACK_WIDTH - THUMB_SIZE - THUMB_MARGIN * 2;
 
 type MorphicSwitchProps = {
+  accessibilityLabel: string;
+  accessibilityHint?: string;
   value: boolean;
   onValueChange: (val: boolean) => void;
   disabled?: boolean;
 };
 
 export default function MorphicSwitch({
+  accessibilityLabel,
+  accessibilityHint,
   value,
   onValueChange,
   disabled = false,
 }: MorphicSwitchProps) {
   const progress = useSharedValue(value ? 1 : 0);
+  const playHaptic = useHaptics();
 
   React.useEffect(() => {
     progress.value = withSpring(value ? 1 : 0, Theme.spring);
@@ -37,9 +42,9 @@ export default function MorphicSwitch({
     if (disabled) {
       return;
     }
-    ReactNativeHapticFeedback.trigger('impactLight');
+    playHaptic();
     onValueChange(!value);
-  }, [disabled, onValueChange, value]);
+  }, [disabled, onValueChange, playHaptic, value]);
 
   const trackStyle = useAnimatedStyle(() => ({
     backgroundColor: interpolateColor(
@@ -64,7 +69,13 @@ export default function MorphicSwitch({
   });
 
   return (
-    <Pressable onPress={handleToggle} disabled={disabled}>
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityHint={accessibilityHint}
+      accessibilityState={{checked: value, disabled}}
+      onPress={handleToggle}
+      disabled={disabled}>
       <Animated.View
         style={[styles.track, trackStyle, disabled && styles.disabled]}>
         <Animated.View style={[styles.thumb, thumbStyle]} />

@@ -6,16 +6,15 @@ import MorphicCard from './MorphicCard';
 type StatChipProps = {
   label: string;
   value: string | number;
-  color: string;
 };
 
-export default function StatChip({label, value, color}: StatChipProps) {
+export default function StatChip({label, value}: StatChipProps) {
   return (
-    <MorphicCard
-      style={[styles.card, Theme.shadows.glow(color)]}
-      variant="secondary">
+    <MorphicCard style={styles.card} variant="secondary">
       <View style={styles.content}>
-        <Text style={[styles.value, {color}]}>{value}</Text>
+        <Text adjustsFontSizeToFit numberOfLines={1} style={styles.value}>
+          {value}
+        </Text>
         <Text style={styles.label}>{label}</Text>
       </View>
     </MorphicCard>
@@ -24,6 +23,8 @@ export default function StatChip({label, value, color}: StatChipProps) {
 
 const styles = StyleSheet.create({
   card: {
+    flex: 1,
+    justifyContent: 'center',
     paddingVertical: Theme.spacing.md,
     paddingHorizontal: Theme.spacing.lg,
   },
@@ -33,11 +34,13 @@ const styles = StyleSheet.create({
   value: {
     fontFamily: Theme.typography.anton,
     fontSize: 28,
+    color: Theme.colors.white,
+    maxWidth: '100%',
   },
   label: {
     fontFamily: Theme.typography.inter,
     fontSize: 11,
-    color: Theme.colors.textSecondary,
+    color: Theme.colors.white,
     marginTop: Theme.spacing.xs,
   },
 });

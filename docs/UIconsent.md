@@ -6,19 +6,19 @@ Avoid flat design. Every element must have weight and physical presence using in
 
 2. Color Palette & Typography
 
-Background: #000000 (Obsidian Black).
+Background: #121212 (Deep Charcoal).
 
-Primary Surface: #0A0A0A (Grayish Black).
+Primary Surface: #1E1E1E (Elevated Charcoal).
 
-Secondary Surface: #141414 (Lighter Charcoal).
+Secondary Surface: #2A2A2A (Soft Slate Charcoal).
 
-Border: #1A1A1A (Premium Gray).
+Border: #333333 (Muted Graphite).
 
 Typography:
 
 Headers: Anton (Bold, prominent display).
 
-Body: Inter / Anthropie (Clean Sans Serif).
+Body: Inter (Clean Sans Serif).
 
 Iconography: Use professional vector libraries. STRICTLY NO EMOJIS.
 
@@ -94,6 +94,6 @@ $$Cross$$
 
 .
 
-Glassmorphism: blurRadius: 20 with a subtle 1px border of #1A1A1A.
+Glassmorphism: blurRadius: 20 with a subtle 1px border of #333333.
 
 Fallback UI: Use the Android Notification Context (tiny retry chips) for failed transcriptions.

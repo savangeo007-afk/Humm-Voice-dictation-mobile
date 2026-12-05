@@ -1,0 +1,13 @@
+<resources>
+    <string name="pill_health_channel">Floating pill</string>
+    <string name="pill_health_channel_description">Alerts when the Humm floating pill needs to be repaired.</string>
+    <string name="pill_health_title">Fix humm floating pill</string>
+    <string name="pill_health_action">Fix it</string>
+    <string name="pill_health_overlay">Humm can’t appear over other apps. Turn on Display over other apps to bring the pill back.</string>
+    <string name="pill_health_accessibility">Humm can’t detect text fields or paste for you. Turn Accessibility back on to keep dictating.</string>
+    <string name="pill_health_both">Humm can’t show the button or paste text. Turn Display over other apps and Accessibility back on.</string>
+    <string name="pill_health_attach_failed">Android blocked Humm’s floating button. Open the repair page to turn it back on.</string>
+    <string name="pill_health_service_stopped">The Humm button stopped running. Open the repair page to restart it.</string>
+    <string name="pill_health_microphone">Humm can’t use the microphone. Turn on Microphone access to keep dictating.</string>
+    <string name="pill_health_generic">The Humm floating pill needs attention. Open Humm to fix it.</string>
+</resources>

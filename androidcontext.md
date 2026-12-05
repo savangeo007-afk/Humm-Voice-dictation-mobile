@@ -1,5 +1,8 @@
 Android System Configuration & Permissions Context
 
+Mobile dictation is paused. The permissions below describe the retained Android dictation design for future work. The current app skips this setup.
+
+
 Overview
 
 Because the Voice Transcription App relies on drawing over other applications (the floating pill) and injecting text directly into active input fields (auto-pasting), Android's strict background and accessibility restrictions require a dedicated configuration flow.

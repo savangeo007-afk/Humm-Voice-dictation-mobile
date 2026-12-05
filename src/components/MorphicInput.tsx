@@ -1,7 +1,6 @@
 import React, {useCallback} from 'react';
 import {
   View,
-  Pressable,
   TextInput,
   Text,
   StyleSheet,
@@ -9,7 +8,6 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import {Mic} from 'lucide-react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -17,7 +15,6 @@ import Animated, {
   interpolateColor,
 } from 'react-native-reanimated';
 import {Theme} from '../theme';
-import {useApp} from '../context/AppContext';
 
 type MorphicInputProps = {
   label: string;
@@ -27,8 +24,9 @@ type MorphicInputProps = {
   secureTextEntry?: boolean;
   keyboardType?: KeyboardTypeOptions;
   multiline?: boolean;
+  editable?: boolean;
+  maxLength?: number;
   style?: StyleProp<ViewStyle>;
-  showDictationToolbarIcon?: boolean;
 };
 
 const AnimatedView = Animated.View;
@@ -41,10 +39,10 @@ export default function MorphicInput({
   secureTextEntry,
   keyboardType,
   multiline = false,
+  editable = true,
+  maxLength,
   style,
-  showDictationToolbarIcon = true,
 }: MorphicInputProps) {
-  const {activeDictationSource, startDictation, stopDictation} = useApp();
   const focusProgress = useSharedValue(0);
 
   const handleFocus = useCallback(() => {
@@ -63,21 +61,12 @@ export default function MorphicInput({
     ),
   }));
 
-  const keyboardDictationActive = activeDictationSource === 'keyboard_toolbar';
-
-  const handleDictationPress = useCallback(async () => {
-    if (keyboardDictationActive) {
-      await stopDictation('keyboard_toolbar', 'Keyboard');
-      return;
-    }
-    await startDictation('keyboard_toolbar');
-  }, [keyboardDictationActive, startDictation, stopDictation]);
-
   return (
     <View style={[styles.container, style]}>
       <Text style={styles.label}>{label}</Text>
       <AnimatedView style={[styles.inputWrapper, borderStyle]}>
         <TextInput
+          accessibilityLabel={label}
           style={[styles.input, multiline && styles.multiline]}
           value={value}
           onChangeText={onChangeText}
@@ -86,27 +75,12 @@ export default function MorphicInput({
           secureTextEntry={secureTextEntry}
           keyboardType={keyboardType}
           multiline={multiline}
+          editable={editable}
+          maxLength={maxLength}
           onFocus={handleFocus}
           onBlur={handleBlur}
           selectionColor={Theme.colors.orange}
         />
-        {showDictationToolbarIcon ? (
-          <Pressable
-            style={[
-              styles.toolbarButton,
-              keyboardDictationActive && styles.toolbarButtonActive,
-            ]}
-            onPress={handleDictationPress}>
-            <Mic
-              size={16}
-              color={
-                keyboardDictationActive
-                  ? Theme.colors.orange
-                  : Theme.colors.textSecondary
-              }
-            />
-          </Pressable>
-        ) : null}
       </AnimatedView>
     </View>
   );
@@ -126,7 +100,6 @@ const styles = StyleSheet.create({
     backgroundColor: Theme.colors.surface,
     borderRadius: Theme.borderRadius.default,
     borderWidth: 1,
-    position: 'relative',
   },
   input: {
     fontFamily: Theme.typography.inter,
@@ -134,25 +107,9 @@ const styles = StyleSheet.create({
     color: Theme.colors.white,
     paddingHorizontal: 16,
     paddingVertical: 14,
-    paddingRight: 48,
   },
   multiline: {
     minHeight: 100,
     textAlignVertical: 'top',
-  },
-  toolbarButton: {
-    position: 'absolute',
-    right: 10,
-    top: '50%',
-    marginTop: -14,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: Theme.colors.surfaceSecondary,
-  },
-  toolbarButtonActive: {
-    backgroundColor: '#2A1A00',
   },
 });

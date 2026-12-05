@@ -1,8 +1,8 @@
 import React, {useCallback} from 'react';
 import {Pressable, Text, StyleSheet, ViewStyle} from 'react-native';
 import Animated from 'react-native-reanimated';
-import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import {Theme} from '../theme';
+import {useHaptics} from '../hooks/useHaptics';
 import {useSpringPress} from '../hooks/useSpringPress';
 
 type MorphicButtonProps = {
@@ -10,8 +10,12 @@ type MorphicButtonProps = {
   label: string;
   onPress: () => void;
   disabled?: boolean;
+  disabledBackgroundColor?: string;
   compact?: boolean;
   style?: ViewStyle;
+  leadingIcon?: React.ReactNode;
+  accessibilityLabel?: string;
+  haptics?: boolean;
 };
 
 export default function MorphicButton({
@@ -19,24 +23,34 @@ export default function MorphicButton({
   label,
   onPress,
   disabled = false,
+  disabledBackgroundColor,
   compact = false,
   style,
+  leadingIcon,
+  accessibilityLabel = label,
+  haptics = true,
 }: MorphicButtonProps) {
   const {animatedStyle, onPressIn, onPressOut} = useSpringPress(0.96);
+  const playHaptic = useHaptics();
 
   const handlePress = useCallback(() => {
     if (disabled) {
       return;
     }
-    ReactNativeHapticFeedback.trigger('impactLight');
+    if (haptics) {
+      playHaptic();
+    }
     onPress();
-  }, [disabled, onPress]);
+  }, [disabled, haptics, onPress, playHaptic]);
 
   const variantStyles = getVariantStyles(variant, disabled);
 
   return (
     <Animated.View style={[animatedStyle, !compact && styles.fullWidth, style]}>
       <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        accessibilityState={{disabled}}
         onPress={handlePress}
         onPressIn={onPressIn}
         onPressOut={onPressOut}
@@ -44,8 +58,12 @@ export default function MorphicButton({
         style={[
           styles.button,
           variantStyles.button,
+          disabled && disabledBackgroundColor
+            ? {backgroundColor: disabledBackgroundColor, opacity: 1}
+            : undefined,
           compact && styles.compact,
         ]}>
+        {leadingIcon}
         <Text style={[styles.label, variantStyles.label]}>{label}</Text>
       </Pressable>
     </Animated.View>
@@ -101,6 +119,9 @@ const styles = StyleSheet.create({
     borderRadius: Theme.borderRadius.pill,
     paddingVertical: 14,
     paddingHorizontal: Theme.spacing.xl,
+    minHeight: 48,
+    flexDirection: 'row',
+    gap: Theme.spacing.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -110,5 +131,7 @@ const styles = StyleSheet.create({
   label: {
     fontFamily: Theme.typography.interSemiBold,
     fontSize: 16,
+    flexShrink: 1,
+    textAlign: 'center',
   },
 });

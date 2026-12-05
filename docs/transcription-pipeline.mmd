@@ -1,0 +1,10 @@
+flowchart TD
+  App["Mobile app launch"] --> Onboarding["Onboarding or Home"]
+  Onboarding --> Home["Home: Dictation is temporarily paused"]
+  Home --> History["Saved transcription history"]
+  Local["Local history"] --> History
+  Remote["Supabase history for signed-in users"] --> History
+  History --> Copy["Copy saved text"]
+  History --> Delete["Delete saved entry"]
+  Pause["Android dictation services disabled"]
+  Pause -.-> Future["Future Android trigger redesign and Humm cloud integration"]

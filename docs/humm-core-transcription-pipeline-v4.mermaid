@@ -1,0 +1,52 @@
+flowchart TD
+    down(["Hotkey down"]) --> cap["Start mic and show both pills<br/>Freeze settings and keep ordered PCM under one usage ID"]
+    cap --> network{"Connection available?"}
+    network -->|Offline| queue["Keep capturing locally through release<br/>Queue audio and frozen settings"]
+    network -->|Online or degraded| admit{"Supabase admission<br/>Authenticate, check credit, claim generation"}
+    admit -->|Denied| error["Show the specific service or billing error"]
+    admit -->|Allowed| sx["Open Soniox stt-rt-v6<br/>Use source hint for translation and auto for dictation"]
+    sx --> stream["Forward ordered audio to active provider<br/>Checkpoint audio and Soniox reconnect state"]
+    stream -.->|Transcript updates| pill["Secondary pill shows live text<br/>Wrap and grow upward, then follow newest text"]
+    stream -->|Soniox cannot recover| dg["Replay buffered audio to Deepgram nova-3<br/>Use explicit source language or multilingual mode"]
+    dg --> stream
+    stream -->|Soniox connection drops| nativeResume["Reconnect with Soniox token and last sequence<br/>Resend only provider-missing frames"]
+    nativeResume -->|Recovered| stream
+    nativeResume -->|Failed| dg
+    stream -->|Worker handoff or Windows socket loss| resume["Keep audio locally and claim next generation<br/>Reconnect worker under the same usage ID"]
+    resume -->|Connected| stream
+    stream -->|Hotkey up| drain["Flush final audio and signal end<br/>Drain provider messages before handling close"]
+    drain --> route{"Final speech and action"}
+    route -->|Empty Soniox text or language mismatch| dg
+    route -->|Silence after fallback| silent["Keep a zero-word history row<br/>Show no speech and skip paste"]
+    route -->|Dictation| dict["Apply dictionary and personal contexts<br/>Gemini cleanup and tone for every preset"]
+    route -->|Soniox Indic source to English tokens| native["Personalize translated tokens<br/>Gemini cleanup and tone for every preset"]
+    route -->|Other translation or Deepgram fallback| translate["Personalize source text<br/>Gemini translates and cleans up in one request"]
+    dict --> model
+    native --> model
+    translate --> model
+    model["Gemini 3.5 Flash-Lite with minimal thinking<br/>Use secret google-editor-api-1<br/>Bounded fallback to Gemini 3.1 Flash-Lite"] --> final{"Final text produced?"}
+    final -->|Cleanup or translation failed| error
+    final -->|Yes| settle["Supabase settles final words once<br/>Persist streaming result under the usage ID"]
+    settle -->|Denied| error
+    settle -->|Success| result["Return final text and billing state to Windows"]
+    settle -.->|Reply lost| recover["Fetch settled result through stream-session<br/>Recover before replaying audio"]
+    recover -->|Found| result
+    recover -->|Unavailable after stream recovery| batch
+    stream -->|Live transport exhausted| batch["Upload captured recording through batch endpoint<br/>Soniox async STT with Deepgram fallback under same usage ID"]
+    queue -->|Online again| batch
+    batch --> route
+    result --> delivery{"Target still active and delivery unattempted?"}
+    delivery -->|Yes| paste["Mark delivery attempt and paste once<br/>Restore clipboard safely"]
+    delivery -->|No or paste uncertain| manual["Keep final text in history for manual insertion"]
+    paste --> history["Finish history and tally once<br/>Use on-device history in Privacy Mode"]
+    manual --> history
+    history --> hide(["Dismiss secondary and voice pills together"])
+    silent --> hide
+    error -->|Dismissed| hide
+
+    classDef desktop fill:#eaf4fb,stroke:#3879a4,color:#152d40
+    classDef backend fill:#e8f5ef,stroke:#46826b,color:#173728
+    classDef recovery fill:#fff5e5,stroke:#a87c38,color:#4c351a
+    class down,cap,network,pill,queue,delivery,paste,manual,history,hide desktop
+    class admit,sx,stream,drain,route,dict,native,translate,model,final,settle,result,silent backend
+    class error,dg,nativeResume,resume,recover,batch recovery
