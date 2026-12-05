@@ -2,15 +2,32 @@ import React, {useState, useCallback} from 'react';
 import {View, Text, ScrollView, StyleSheet} from 'react-native';
 import {Theme} from '../theme';
 import {useApp} from '../context/AppContext';
-import {deletePersonalContext} from '../services/database';
 import MorphicButton from '../components/MorphicButton';
+import MorphicCard from '../components/MorphicCard';
 import MorphicInput from '../components/MorphicInput';
 import MorphicBottomSheet from '../components/MorphicBottomSheet';
 import ContextCard from '../components/ContextCard';
+import EmptyContextsArt from '../components/EmptyContextsArt';
+import AccountSyncStatus from '../components/settings/AccountSyncStatus';
 import type {PersonalContext} from '../types';
 
-export function PersonalContextsContent() {
-  const {personalContexts, setPersonalContexts} = useApp();
+type PersonalContextsContentProps = {
+  /** True while the Contexts tab is the visible tab. */
+  active?: boolean;
+};
+
+export function PersonalContextsContent({
+  active = true,
+}: PersonalContextsContentProps = {}) {
+  const {
+    personalContexts,
+    contextsUnavailable,
+    recoveredContexts,
+    dismissRecoveredContext,
+    savePersonalContext,
+    deletePersonalContext,
+  } = useApp();
+  const [recoveredId, setRecoveredId] = useState<string>();
   const [sheetVisible, setSheetVisible] = useState(false);
   const [deleteSheetVisible, setDeleteSheetVisible] = useState(false);
   const [editingContext, setEditingContext] = useState<PersonalContext | null>(
@@ -22,6 +39,7 @@ export function PersonalContextsContent() {
   const [snippet, setSnippet] = useState('');
 
   const handleAdd = useCallback(() => {
+    setRecoveredId(undefined);
     setEditingContext(null);
     setTriggerPhrase('');
     setSnippet('');
@@ -29,11 +47,26 @@ export function PersonalContextsContent() {
   }, []);
 
   const handleEdit = useCallback((ctx: PersonalContext) => {
+    setRecoveredId(undefined);
     setEditingContext(ctx);
-    setTriggerPhrase(ctx.trigger);
-    setSnippet(ctx.snippet);
+    setTriggerPhrase(ctx.trigger ?? '');
+    setSnippet(ctx.snippet ?? '');
     setSheetVisible(true);
   }, []);
+
+  function reviewSaved(ctx: PersonalContext & {serverId?: string}) {
+    setRecoveredId(ctx.id);
+    setEditingContext(
+      personalContexts.find(item =>
+        ctx.serverId
+          ? item.id === ctx.serverId
+          : Boolean(ctx.trigger) && item.trigger === ctx.trigger,
+      ) ?? null,
+    );
+    setTriggerPhrase(ctx.trigger ?? '');
+    setSnippet(ctx.snippet ?? '');
+    setSheetVisible(true);
+  }
 
   const handleDeletePrompt = useCallback((ctx: PersonalContext) => {
     setDeletingContext(ctx);
@@ -42,34 +75,25 @@ export function PersonalContextsContent() {
 
   const handleDeleteConfirm = useCallback(() => {
     if (deletingContext) {
-      const updated = personalContexts.filter(c => c.id !== deletingContext.id);
-      setPersonalContexts(updated);
-      deletePersonalContext(deletingContext.id);
+      deletePersonalContext(deletingContext);
     }
     setDeleteSheetVisible(false);
     setDeletingContext(null);
-  }, [deletingContext, personalContexts, setPersonalContexts]);
+  }, [deletingContext, deletePersonalContext]);
 
   const handleSave = useCallback(() => {
-    if (!triggerPhrase.trim() || !snippet.trim()) {
+    const trigger = triggerPhrase.trim();
+    const trimmedSnippet = snippet.trim();
+    if (!trigger || !trimmedSnippet) {
       return;
     }
-
-    if (editingContext) {
-      setPersonalContexts(
-        personalContexts.map(c =>
-          c.id === editingContext.id
-            ? {...c, trigger: triggerPhrase.trim(), snippet: snippet.trim()}
-            : c,
-        ),
-      );
-    } else {
-      const newContext: PersonalContext = {
-        id: Date.now().toString(),
-        trigger: triggerPhrase.trim(),
-        snippet: snippet.trim(),
-      };
-      setPersonalContexts([...personalContexts, newContext]);
+    savePersonalContext(
+      {trigger, snippet: trimmedSnippet},
+      editingContext ?? undefined,
+    );
+    if (recoveredId) {
+      dismissRecoveredContext(recoveredId);
+      setRecoveredId(undefined);
     }
 
     setSheetVisible(false);
@@ -80,8 +104,9 @@ export function PersonalContextsContent() {
     triggerPhrase,
     snippet,
     editingContext,
-    personalContexts,
-    setPersonalContexts,
+    savePersonalContext,
+    recoveredId,
+    dismissRecoveredContext,
   ]);
 
   return (
@@ -93,9 +118,6 @@ export function PersonalContextsContent() {
         <View style={styles.header}>
           <View style={styles.headerText}>
             <Text style={styles.title}>Personal Contexts</Text>
-            <Text style={styles.subtitle}>
-              Map trigger phrases to text snippets
-            </Text>
           </View>
           <MorphicButton
             variant="outline"
@@ -104,22 +126,48 @@ export function PersonalContextsContent() {
             onPress={handleAdd}
           />
         </View>
+        <Text style={styles.description}>
+          Map trigger phrases to text snippets.
+        </Text>
 
-        {personalContexts.length === 0 ? (
+        <AccountSyncStatus />
+        {personalContexts.length === 0 && !contextsUnavailable && (
           <View style={styles.emptyContainer}>
+            <EmptyContextsArt active={active} />
+            <Text style={styles.emptyTitle}>No personal contexts yet</Text>
             <Text style={styles.emptyText}>
               Add phrases like "my email" to auto-replace with your actual email
             </Text>
           </View>
-        ) : (
-          personalContexts.map(ctx => (
-            <ContextCard
-              key={ctx.id}
-              context={ctx}
-              onEdit={handleEdit}
-              onDelete={handleDeletePrompt}
-            />
-          ))
+        )}
+        {personalContexts.map(ctx => (
+          <ContextCard
+            key={ctx.id}
+            context={ctx}
+            onEdit={handleEdit}
+            onDelete={handleDeletePrompt}
+          />
+        ))}
+        {recoveredContexts.length > 0 && (
+          <View>
+            <Text style={[styles.subtitle, styles.recoveredTitle]}>
+              Saved context edits
+            </Text>
+            {recoveredContexts.map(ctx => (
+              <ContextCard
+                key={ctx.id}
+                context={ctx}
+                onEdit={() => reviewSaved(ctx)}
+              />
+            ))}
+          </View>
+        )}
+        {personalContexts.length === 0 && contextsUnavailable && (
+          <MorphicCard>
+            <Text style={[styles.emptyText, styles.unavailableText]}>
+              Personal contexts are unavailable right now
+            </Text>
+          </MorphicCard>
         )}
 
         <View style={styles.bottomSpacer} />
@@ -176,6 +224,8 @@ export function PersonalContextsContent() {
 }
 
 const styles = StyleSheet.create({
+  recoveredTitle: {marginBottom: Theme.spacing.sm},
+  unavailableText: {textAlign: 'left'},
   container: {
     flex: 1,
     backgroundColor: Theme.colors.background,
@@ -191,7 +241,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: Theme.spacing.xxl,
+    marginBottom: Theme.spacing.md,
   },
   headerText: {
     flex: 1,
@@ -203,14 +253,30 @@ const styles = StyleSheet.create({
     color: Theme.colors.white,
     marginBottom: Theme.spacing.xs,
   },
+  description: {
+    fontFamily: Theme.typography.interSemiBold,
+    fontSize: 14,
+    lineHeight: 21,
+    color: Theme.colors.textSecondary,
+    marginBottom: Theme.spacing.xxl,
+  },
   subtitle: {
     fontFamily: Theme.typography.inter,
     fontSize: 14,
     color: Theme.colors.textSecondary,
   },
   emptyContainer: {
-    paddingVertical: Theme.spacing.xxxl,
+    paddingTop: Theme.spacing.md,
+    paddingBottom: Theme.spacing.xxxl,
     alignItems: 'center',
+  },
+  emptyTitle: {
+    fontFamily: Theme.typography.interSemiBold,
+    fontSize: 16,
+    color: Theme.colors.white,
+    textAlign: 'center',
+    marginTop: Theme.spacing.xl,
+    marginBottom: Theme.spacing.xs,
   },
   emptyText: {
     fontFamily: Theme.typography.inter,
@@ -218,6 +284,7 @@ const styles = StyleSheet.create({
     color: Theme.colors.textSecondary,
     textAlign: 'center',
     lineHeight: 22,
+    maxWidth: 300,
   },
   bottomSpacer: {
     height: 100,

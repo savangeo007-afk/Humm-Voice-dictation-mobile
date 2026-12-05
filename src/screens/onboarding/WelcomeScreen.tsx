@@ -1,88 +1,58 @@
 import React from 'react';
-import {View, Text, StyleSheet, StatusBar, SafeAreaView} from 'react-native';
+import {View, Text, StyleSheet} from 'react-native';
 import {CheckCircle} from 'lucide-react-native';
 import {Theme} from '../../theme';
-import MorphicButton from '../../components/MorphicButton';
 import MorphicCard from '../../components/MorphicCard';
-import StepIndicator from '../../components/onboarding/StepIndicator';
-import {setOnboardingComplete} from '../../services/storage';
-import type {WelcomeScreenProps} from '../../navigation/types';
+import OnboardingFrame, {
+  type OnboardingStepProps,
+} from '../../components/onboarding/OnboardingFrame';
 
-export default function WelcomeScreen({navigation, route}: WelcomeScreenProps) {
-  const params = route.params ?? {};
-  const {name = 'there', languages = []} = params;
+type WelcomeScreenProps = OnboardingStepProps & {
+  name: string;
+  languages: string[];
+  onContinue: () => void;
+};
 
-  const handleLetsGo = () => {
-    setOnboardingComplete(true);
-    navigation.reset({
-      index: 0,
-      routes: [{name: 'MainApp'}],
-    });
-  };
-
+export default function WelcomeScreen({
+  name,
+  languages,
+  onContinue,
+  ...stepProps
+}: WelcomeScreenProps) {
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar
-        barStyle="light-content"
-        backgroundColor={Theme.colors.background}
-      />
-
-      <View style={styles.header}>
-        <StepIndicator totalSteps={7} currentStep={6} />
+    <OnboardingFrame
+      {...stepProps}
+      onContinue={onContinue}
+      continueLabel="Let's Go"
+      contentStyle={styles.content}>
+      <View style={styles.checkContainer}>
+        <CheckCircle size={80} color={Theme.colors.green} strokeWidth={1.5} />
       </View>
-
-      <View style={styles.content}>
-        <View style={styles.checkContainer}>
-          <CheckCircle size={80} color={Theme.colors.green} strokeWidth={1.5} />
+      <Text accessibilityRole="header" style={styles.title}>
+        You're All Set!
+      </Text>
+      <MorphicCard variant="secondary" style={styles.summaryCard}>
+        <View style={styles.summaryRow}>
+          <Text style={styles.summaryLabel}>Name</Text>
+          <Text style={styles.summaryValue}>{name}</Text>
         </View>
-
-        <Text style={styles.title}>You're All Set!</Text>
-        <Text style={styles.subtitle}>Your voice assistant is ready</Text>
-
-        <MorphicCard
-          variant="secondary"
-          glowColor={Theme.colors.green}
-          style={styles.summaryCard}>
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Name</Text>
-            <Text style={styles.summaryValue}>{name}</Text>
-          </View>
-          <View style={styles.divider} />
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Languages</Text>
-            <Text style={styles.summaryValue}>{languages.length} selected</Text>
-          </View>
-        </MorphicCard>
-      </View>
-
-      <View style={styles.footer}>
-        <MorphicButton
-          variant="primary"
-          label="Let's Go"
-          onPress={handleLetsGo}
-        />
-      </View>
-    </SafeAreaView>
+        <View style={styles.divider} />
+        <View style={styles.summaryRow}>
+          <Text style={styles.summaryLabel}>Languages</Text>
+          <Text style={styles.summaryValue}>{languages.length} selected</Text>
+        </View>
+      </MorphicCard>
+    </OnboardingFrame>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Theme.colors.background,
-    paddingHorizontal: Theme.spacing.xl,
-  },
-  header: {
-    paddingTop: Theme.spacing.lg,
-  },
   content: {
-    flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
   },
   checkContainer: {
     marginBottom: Theme.spacing.xxl,
-    ...Theme.shadows.glow(Theme.colors.green),
   },
   title: {
     fontFamily: Theme.typography.anton,
@@ -91,29 +61,27 @@ const styles = StyleSheet.create({
     marginBottom: Theme.spacing.sm,
     textAlign: 'center',
   },
-  subtitle: {
-    fontFamily: Theme.typography.inter,
-    fontSize: 16,
-    color: Theme.colors.textSecondary,
-    marginBottom: Theme.spacing.xxxl,
-    textAlign: 'center',
-  },
   summaryCard: {
     width: '100%',
+    marginTop: Theme.spacing.xl,
     padding: Theme.spacing.xl,
   },
   summaryRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: Theme.spacing.md,
     paddingVertical: Theme.spacing.sm,
   },
   summaryLabel: {
+    flexShrink: 1,
     fontFamily: Theme.typography.inter,
     fontSize: 15,
     color: Theme.colors.textSecondary,
   },
   summaryValue: {
+    flexShrink: 1,
+    textAlign: 'right',
     fontFamily: Theme.typography.interSemiBold,
     fontSize: 15,
     color: Theme.colors.textPrimary,
@@ -122,8 +90,5 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: Theme.colors.border,
     marginVertical: Theme.spacing.sm,
-  },
-  footer: {
-    paddingBottom: Theme.spacing.xxl,
   },
 });

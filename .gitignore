@@ -33,12 +33,23 @@ local.properties
 .cxx/
 *.keystore
 !debug.keystore
+*.p12
+*.jks
+*.dpapi
+*.aab
+*.apk
+*_cert.der
 
 # node.js
 #
 node_modules/
 npm-debug.log
 yarn-error.log
+*.log
+.env
+.env.*
+!.env.example
+!.env.local.example
 
 # Local agent/editor/tool state
 .bundle/
@@ -69,9 +80,6 @@ yarn-error.log
 
 # testing
 /coverage
-
-# Whisper model files (too large for git, download via scripts/download-model.sh)
-android/app/src/main/assets/models/*.bin
 
 # Supabase CLI local state
 supabase/.temp/

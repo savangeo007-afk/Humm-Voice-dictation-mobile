@@ -30,7 +30,7 @@ This is not optional. It is the primary quality loop for this project.
 
 ## Project Overview
 
-**Humm** is a React Native 0.73+ (New Architecture / Fabric) voice-to-action transcription app for power users. Privacy-first: all transcriptions default to local offline processing. The repository is currently in specification phase — source code scaffolding has not yet begun.
+**Humm** is a React Native 0.73+ (New Architecture / Fabric) voice-to-action transcription app for power users. Privacy-first: all transcriptions default to local offline processing. The mobile app is implemented. Dictation is temporarily paused.
 
 Deep-dive specs live in `docs/`:
 
@@ -39,30 +39,16 @@ Deep-dive specs live in `docs/`:
 | `docs/context.md` | Master spec: features, system integration, architecture decisions |
 | `docs/libraryanddependency.md` | Full dependency stack with exact versions |
 | `docs/UIconsent.md` | Morphic design system, color palette, animation constants |
-| `docs/whispr-setup-guide.md` | Whisper.cpp native integration (NDK, JNI, CMake, model setup) |
-| `docs/fallback-mechanishm.md` | Zero-loss fallback chain for all failure modes |
+| `docs/fallback-mechanishm.md` | History and recovery behavior during the dictation pause |
 | `docs/backend.md` | Supabase project config, secrets, privacy policy rules |
 
 ---
 
 ## Architecture
 
-### Three-Tier AI Engine
+### Mobile dictation
 
-```
-Audio Input
-    │
-    ▼
-[1] Local Whisper (whisper.rn / whisper.cpp)   ← DEFAULT (offline, privacy)
-    │  if Indic language detected or Ultra-Accuracy Mode enabled:
-    ▼
-[2] Sarvam AI (SAARAS v3)                      ← Cloud, Indic languages only
-    │  transcription result (from either engine):
-    ▼
-[3] Gemini 2.5 Flash Formatter                 ← Post-processing (punctuation, casing, personalization)
-```
-
-Fallback order on failure: Sarvam → Local Whisper → raw unpunctuated text. Gemini failure → return raw transcription. See `docs/fallback-mechanishm.md` for all UI state transitions.
+Recording and transcription are paused pending the Android trigger and overlay redesign. See `docs/transcription-pipeline.mmd`.
 
 ### System Integration
 
@@ -74,7 +60,6 @@ Fallback order on failure: Sarvam → Local Whisper → raw unpunctuated text. G
 
 - Supabase PostgreSQL — transcription history (only with user consent / privacy mode off)
 - MMKV — local cache, app-to-extension sync, offline stats
-- Persistent internal storage (NOT cache) — Whisper model files (`ggml-base.bin`)
 
 ---
 
@@ -91,7 +76,6 @@ react-native-sound ^0.11.x          # Success chime
 react-native-haptic-feedback ^2.x
 react-native-iap ^12.x              # Premium subscriptions
 react-native-mmkv ^2.x
-whisper.rn ^0.x                     # Local transcription
 ```
 
 Animation constants (non-negotiable): `damping: 18, stiffness: 120, mass: 1`
@@ -103,38 +87,27 @@ Animation constants (non-negotiable): `damping: 18, stiffness: 120, mass: 1`
 **Theme**: "Elevated Dark Morphic" — every element has physical weight.
 
 ```
-Background:        #000000
-Primary Surface:   #0A0A0A
-Secondary Surface: #141414
-Border:            #1A1A1A
+Background:        #121212
+Primary Surface:   #1E1E1E
+Secondary Surface: #2A2A2A
+Border:            #333333
 Accent Orange:     #FF9500  (Total Words stat)
 Accent Green:      #34C759  (WPM stat)
 Text White:        #FFFFFF
+Text Secondary:    #888888
 ```
 
-- **Typography**: Anton for headers, Inter/Anthropie for body
+- **Typography**: Anton for headers, Inter for body
 - **No emojis** — ever. Use `lucide-react-native` icons only.
 - Minimum border radius: 16pt. All corners curved.
 - Custom Morphic Switch (Reanimated, not React Native's Switch)
 
 ---
 
-## Whisper.cpp Integration Rules
-
-- Model file: `ggml-base.bin` — do NOT rename, do NOT compress manually
-- Android path: `android/app/src/main/assets/models/ggml-base.bin`
-- NDK version: `25.2.9519653`; enable `-O3` and NEON for ARM in CMakeLists.txt
-- Audio format required: WAV, 16kHz, mono — convert before passing to native
-- Always run inference on a background thread — NEVER on the UI thread
-- JNI bridge exposes only: `initModel(path)`, `transcribe(audioPath)`, `release()`
-- Free context after use; avoid loading multiple models simultaneously
-
----
-
 ## Backend Rules
 
 - Supabase project: `xuywudntgfvuxunkdnlo`
-- Secrets (`sarvam_key`, `sarvam_editor_google_api`) live in Supabase Vault — never hardcode in source
+- Keep provider credentials in Supabase secrets.
 - **No mock data** — all metrics fetched from the live `transcriptions` table
 - Privacy mode: when enabled, transcriptions are NOT saved. Once saved, data persists even if privacy mode is later enabled. No ambiguity between saved and unsaved states.
 
@@ -165,4 +138,4 @@ npx jest                           # Run tests
 npx jest path/to/test.spec.ts      # Run single test
 ```
 
-Android NDK and CMakeLists.txt setup is required before first build — see `docs/whispr-setup-guide.md`.
+See `ANDROID_SETUP.md` for Android SDK and build setup.

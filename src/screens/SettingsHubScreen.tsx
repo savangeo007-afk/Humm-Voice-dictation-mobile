@@ -1,49 +1,94 @@
-import React, {useCallback} from 'react';
-import {View, Text, Pressable, ScrollView, StyleSheet} from 'react-native';
+import React, {useState} from 'react';
+import {
+  View,
+  Text,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Platform,
+} from 'react-native';
 import {useNavigation} from '@react-navigation/native';
-import {User, Globe, Key, CreditCard, Mic, ChevronRight} from 'lucide-react-native';
+import {
+  ChevronRight,
+  CreditCard,
+  Keyboard,
+  Layers,
+  SlidersHorizontal,
+  User,
+} from 'lucide-react-native';
 import {Theme} from '../theme';
-import {useApp} from '../context/AppContext';
 import MorphicCard from '../components/MorphicCard';
-import MorphicSwitch from '../components/MorphicSwitch';
+import MorphicButton from '../components/MorphicButton';
+import AccountSyncStatus from '../components/settings/AccountSyncStatus';
+import SettingsPage from '../components/settings/SettingsPage';
+import type {NativeStackScreenProps} from '@react-navigation/native-stack';
+import type {RootStackParamList} from '../navigation/types';
+import {signOut} from '../services/auth';
 
 type MenuItem = {
   label: string;
-  route: string;
+  route: keyof RootStackParamList;
   Icon: React.ElementType;
 };
 
 const MENU_ITEMS: MenuItem[] = [
   {label: 'Personal Details', route: 'PersonalDetails', Icon: User},
-  {label: 'System Dictation', route: 'OverlayPermissions', Icon: Mic},
-  {label: 'Sarvam Configuration', route: 'SarvamConfig', Icon: Globe},
-  {label: 'BYOK Hub', route: 'BYOKHub', Icon: Key},
-  {label: 'Billing & Subscriptions', route: 'Billing', Icon: CreditCard},
 ];
 
-export function SettingsHubContent() {
-  const navigation = useNavigation();
-  const {privacyMode, setPrivacyMode} = useApp();
-
-  const handleNavigate = useCallback(
-    (route: string) => {
-      navigation.navigate(route as never);
+if (Platform.OS === 'android') {
+  MENU_ITEMS.push(
+    {label: 'Floating Pill', route: 'FloatingPillRepair', Icon: Layers},
+    {
+      label: 'Manage Humm Keyboard',
+      route: 'ManageHummKeyboard',
+      Icon: Keyboard,
     },
-    [navigation],
   );
+}
 
-  return (
-    <ScrollView
-      style={styles.scroll}
-      contentContainerStyle={styles.scrollContent}
-      showsVerticalScrollIndicator={false}>
-      <Text style={styles.title}>Settings</Text>
+MENU_ITEMS.push(
+  {
+    label: Platform.OS === 'android' ? 'Billing' : 'Billing & Subscriptions',
+    route: 'Billing',
+    Icon: CreditCard,
+  },
+  {
+    label: 'Advanced Settings',
+    route: 'AdvancedSettings',
+    Icon: SlidersHorizontal,
+  },
+);
 
+export default function SettingsHubScreen({
+  navigation,
+}: NativeStackScreenProps<RootStackParamList, 'SettingsHub'>) {
+  return <SettingsHubContent onBack={navigation.goBack} />;
+}
+
+export function SettingsHubContent({onBack}: {onBack?: () => void}) {
+  const navigation = useNavigation();
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState(false);
+  async function handleSignOut() {
+    setSigningOut(true);
+    setSignOutError(false);
+    try {
+      await signOut();
+    } catch {
+      setSignOutError(true);
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
+  const settings = (
+    <>
       <View style={styles.menuList}>
         {MENU_ITEMS.map(item => (
           <Pressable
             key={item.route}
-            onPress={() => handleNavigate(item.route)}>
+            accessibilityRole="button"
+            onPress={() => navigation.navigate(item.route)}>
             <MorphicCard style={styles.menuCard}>
               <View style={styles.menuRow}>
                 <View style={styles.menuLeft}>
@@ -59,22 +104,37 @@ export function SettingsHubContent() {
         ))}
       </View>
 
-      <View style={styles.privacySection}>
-        <MorphicCard style={styles.privacyCard}>
-          <View style={styles.privacyRow}>
-            <View style={styles.privacyText}>
-              <Text style={styles.privacyLabel}>Privacy Mode</Text>
-              <Text style={styles.privacyDescription}>
-                When enabled, new transcriptions stay local and are not saved to
-                cloud history
-              </Text>
-            </View>
-            <MorphicSwitch value={privacyMode} onValueChange={setPrivacyMode} />
-          </View>
-        </MorphicCard>
+      <View style={styles.syncSection}>
+        <AccountSyncStatus />
       </View>
 
-      <View style={styles.bottomSpacer} />
+      <View style={styles.accountSection}>
+        {signOutError && (
+          <Text accessibilityLiveRegion="polite" style={styles.error}>
+            Could not sign out. Try again.
+          </Text>
+        )}
+        <MorphicButton
+          label={signingOut ? 'Signing out' : 'Sign out'}
+          variant="outline"
+          disabled={signingOut}
+          onPress={handleSignOut}
+        />
+      </View>
+    </>
+  );
+
+  return onBack ? (
+    <SettingsPage title="Settings" onBack={onBack}>
+      {settings}
+    </SettingsPage>
+  ) : (
+    <ScrollView
+      style={styles.scroll}
+      contentContainerStyle={styles.scrollContent}
+      showsVerticalScrollIndicator={false}>
+      <Text style={styles.title}>Settings</Text>
+      {settings}
     </ScrollView>
   );
 }
@@ -85,8 +145,10 @@ const styles = StyleSheet.create({
     backgroundColor: Theme.colors.background,
   },
   scrollContent: {
+    flexGrow: 1,
     paddingHorizontal: Theme.spacing.xl,
     paddingTop: Theme.spacing.lg,
+    paddingBottom: Theme.spacing.xl,
   },
   title: {
     fontFamily: Theme.typography.anton,
@@ -107,6 +169,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   menuLeft: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Theme.spacing.lg,
@@ -120,39 +183,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   menuLabel: {
+    flexShrink: 1,
     fontFamily: Theme.typography.interMedium,
     fontSize: 16,
     color: Theme.colors.white,
   },
-  privacySection: {
-    marginTop: Theme.spacing.xxxl,
-  },
-  privacyCard: {
-    paddingVertical: Theme.spacing.lg,
-    paddingHorizontal: Theme.spacing.lg,
-  },
-  privacyRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  privacyText: {
-    flex: 1,
-    marginRight: Theme.spacing.lg,
-  },
-  privacyLabel: {
-    fontFamily: Theme.typography.interSemiBold,
-    fontSize: 16,
-    color: Theme.colors.white,
-    marginBottom: Theme.spacing.xs,
-  },
-  privacyDescription: {
-    fontFamily: Theme.typography.inter,
-    fontSize: 13,
-    color: Theme.colors.textSecondary,
-    lineHeight: 18,
-  },
-  bottomSpacer: {
-    height: 100,
-  },
+  syncSection: {marginTop: Theme.spacing.lg},
+  accountSection: {marginTop: 'auto', paddingTop: Theme.spacing.md},
+  error: {color: Theme.colors.error, marginBottom: Theme.spacing.sm},
 });

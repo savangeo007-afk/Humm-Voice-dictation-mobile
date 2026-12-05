@@ -10,13 +10,13 @@
         android:layout_width="56dp"
         android:layout_height="56dp"
         android:background="@drawable/pill_bg_collapsed"
-        android:src="@mipmap/ic_launcher"
+        android:src="@drawable/ic_humm_logo"
         android:scaleType="centerInside"
         android:padding="8dp"
         android:elevation="6dp"
         android:contentDescription="Humm dictation" />
 
-    <!-- Expanded state: 3-button row, hidden by default -->
+    <!-- Expanded state: cancel + voice meter + confirm -->
     <LinearLayout
         android:id="@+id/expanded_row"
         android:layout_width="wrap_content"
@@ -39,18 +39,41 @@
             android:padding="10dp"
             android:contentDescription="Cancel dictation" />
 
-        <!-- Main mic button (center, slightly larger) -->
-        <ImageView
-            android:id="@+id/btn_mic"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="8dp"
-            android:layout_marginEnd="8dp"
-            android:src="@drawable/ic_humm_mic"
-            android:scaleType="centerInside"
-            android:padding="8dp"
-            android:background="@drawable/pill_bg_collapsed"
-            android:contentDescription="Start recording" />
+        <!-- Voice activity bars, visible while recording -->
+        <LinearLayout
+            android:id="@+id/voice_meter"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginStart="6dp"
+            android:layout_marginEnd="6dp"
+            android:orientation="horizontal"
+            android:gravity="center"
+            android:visibility="visible">
+
+            <View
+                android:id="@+id/voice_bar_1"
+                android:layout_width="4dp"
+                android:layout_height="14dp"
+                android:layout_marginStart="2dp"
+                android:layout_marginEnd="2dp"
+                android:background="@drawable/voice_bar_orange" />
+
+            <View
+                android:id="@+id/voice_bar_2"
+                android:layout_width="4dp"
+                android:layout_height="24dp"
+                android:layout_marginStart="2dp"
+                android:layout_marginEnd="2dp"
+                android:background="@drawable/voice_bar_orange" />
+
+            <View
+                android:id="@+id/voice_bar_3"
+                android:layout_width="4dp"
+                android:layout_height="18dp"
+                android:layout_marginStart="2dp"
+                android:layout_marginEnd="2dp"
+                android:background="@drawable/voice_bar_orange" />
+        </LinearLayout>
 
         <!-- Confirm / done button -->
         <ImageView

@@ -1,198 +1,252 @@
-import React, {useEffect, useState} from 'react';
-import {
-  SafeAreaView,
-  StatusBar,
-  StyleSheet,
-  Text,
-  View,
-  ActivityIndicator,
-} from 'react-native';
+import React, {useEffect, useRef, useState} from 'react';
+import {Linking, Platform, StyleSheet} from 'react-native';
 import {NavigationContainer} from '@react-navigation/native';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
+import type {User} from '@supabase/supabase-js';
 import {GestureHandlerRootView} from 'react-native-gesture-handler';
-import {Theme} from './src/theme';
-import {initializeWhisper, isWhisperInitialized} from './src/services/whisper';
+import {SafeAreaProvider} from 'react-native-safe-area-context';
+import {AppProvider} from './src/context/AppContext';
+import {useHaptics} from './src/hooks/useHaptics';
+import {navigationRef, resetToHome} from './src/navigation/rootNavigation';
+import {
+  installDeepLinkCapture,
+  isKeyboardSignUpUrl,
+  linking,
+} from './src/navigation/linking';
 import type {RootStackParamList} from './src/navigation/types';
-import {useOverlayDictation} from './src/hooks/useOverlayDictation';
+import {SplashScreen} from './src/screens/SplashScreen';
+import MainAppScreen from './src/screens/MainAppScreen';
+import SettingsHubScreen from './src/screens/SettingsHubScreen';
+import AccountOnboarding from './src/screens/onboarding/AccountOnboarding';
+import AuthScreen from './src/screens/onboarding/AuthScreen';
+import FloatingPillPermissionScreen from './src/screens/onboarding/FloatingPillPermissionScreen';
+import GetStartedScreen from './src/screens/onboarding/GetStartedScreen';
+import KeyboardPermissionScreen from './src/screens/onboarding/KeyboardPermissionScreen';
+import AdvancedSettingsScreen from './src/screens/settings/AdvancedSettingsScreen';
+import TranslateSettingsScreen from './src/screens/settings/TranslateSettingsScreen';
+import BillingScreen from './src/screens/settings/BillingScreen';
+import AndroidBillingScreen from './src/screens/settings/AndroidBillingScreen';
+import SubscriptionScreen from './src/screens/settings/SubscriptionScreen';
+import InvitationsScreen from './src/screens/settings/InvitationsScreen';
+import PersonalDetailsScreen from './src/screens/settings/PersonalDetailsScreen';
+import {getSession, observeSession} from './src/services/auth';
+import {BillingProvider} from './src/services/billing/BillingProvider';
+import {openAccountStorage, type UserStorage} from './src/services/storage';
+import {developmentAccountNamespace} from './src/services/supabase';
+import {
+  consumePendingNotificationReason,
+  handleInitialNotificationPress,
+  initializeNotifications,
+  setNotificationPressHandler,
+} from './src/services/notifications';
+import {Theme} from './src/theme';
+import {androidDictationEnabled} from './src/services/androidDictation';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
-function HomeScreen(): React.JSX.Element {
-  const [whisperStatus, setWhisperStatus] = useState<
-    'loading' | 'ready' | 'error'
-  >('loading');
-  const [errorMessage, setErrorMessage] = useState<string>('');
+function HomeNavigator({
+  onboarding,
+}: {
+  onboarding?: {user: User; store: UserStorage};
+}) {
+  const activeRouteKey = useRef<string | undefined>(undefined);
+  const playHaptic = useHaptics();
 
   useEffect(() => {
-    async function loadWhisper() {
-      try {
-        await initializeWhisper();
-        setWhisperStatus('ready');
-      } catch (error: any) {
-        setWhisperStatus('error');
-        setErrorMessage(error?.message || 'Failed to load.');
-      }
-    }
-
-    if (!isWhisperInitialized()) {
-      loadWhisper();
-    } else {
-      setWhisperStatus('ready');
-    }
+    return () => setNotificationPressHandler(null);
   }, []);
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor={Theme.colors.background} />
-      <View style={styles.content}>
-        <Text style={styles.title}>Humm</Text>
-        <Text style={styles.subtitle}>Voice Dictation</Text>
-
-        <View style={styles.statusCard}>
-          {whisperStatus === 'loading' && (
-            <>
-              <ActivityIndicator size="large" color={Theme.colors.orange} />
-              <Text style={styles.statusText}>Loading Whisper model...</Text>
-            </>
-          )}
-          {whisperStatus === 'ready' && (
-            <>
-              <Text style={styles.statusIcon}>●</Text>
-              <Text style={[styles.statusText, {color: Theme.colors.green}]}>
-                Whisper model ready
-              </Text>
-            </>
-          )}
-          {whisperStatus === 'error' && (
-            <>
-              <Text style={[styles.statusIcon, {color: Theme.colors.orange}]}>
-                ●
-              </Text>
-              <Text style={[styles.statusText, {color: Theme.colors.orange}]}>
-                {errorMessage}
-              </Text>
-            </>
-          )}
-        </View>
-
-        <View style={styles.statsRow}>
-          <View style={styles.statBox}>
-            <Text style={[styles.statValue, {color: Theme.colors.orange}]}>
-              0
-            </Text>
-            <Text style={styles.statLabel}>Total Words</Text>
-          </View>
-          <View style={styles.statBox}>
-            <Text style={[styles.statValue, {color: Theme.colors.green}]}>
-              0
-            </Text>
-            <Text style={styles.statLabel}>WPM</Text>
-          </View>
-          <View style={styles.statBox}>
-            <Text style={[styles.statValue, {color: Theme.colors.white}]}>
-              0
-            </Text>
-            <Text style={styles.statLabel}>Streak</Text>
-          </View>
-        </View>
-      </View>
-    </SafeAreaView>
+    <NavigationContainer
+      ref={navigationRef}
+      linking={linking}
+      onReady={() => {
+        activeRouteKey.current = navigationRef.getCurrentRoute()?.key;
+        setNotificationPressHandler(resetToHome);
+        if (consumePendingNotificationReason()) {
+          resetToHome();
+        }
+      }}
+      onStateChange={() => {
+        const routeKey = navigationRef.getCurrentRoute()?.key;
+        if (routeKey && routeKey !== activeRouteKey.current) {
+          playHaptic();
+        }
+        activeRouteKey.current = routeKey;
+      }}>
+      <Stack.Navigator
+        initialRouteName="MainApp"
+        screenOptions={{
+          headerShown: false,
+          contentStyle: {backgroundColor: Theme.colors.background},
+          animation: 'fade',
+        }}>
+        <Stack.Screen name="MainApp">
+          {({navigation}) => onboarding ? (
+            <AccountOnboarding {...onboarding} isScreenFocused={navigation.isFocused}>
+              <MainAppScreen />
+            </AccountOnboarding>
+          ) : <MainAppScreen />}
+        </Stack.Screen>
+        <Stack.Screen
+          name="PersonalDetails"
+          component={PersonalDetailsScreen}
+        />
+        {Platform.OS === 'android' && (
+          <>
+            <Stack.Screen name="SettingsHub" component={SettingsHubScreen} />
+            <Stack.Screen name="Invitations" component={InvitationsScreen} />
+            <Stack.Screen name="Subscription" component={SubscriptionScreen} />
+            <Stack.Screen name="FloatingPillRepair">
+              {({navigation}) => (
+                <FloatingPillPermissionScreen
+                  mode="repair"
+                  onBack={navigation.goBack}
+                  onContinue={navigation.goBack}
+                />
+              )}
+            </Stack.Screen>
+            <Stack.Screen name="ManageHummKeyboard">
+              {({navigation}) => (
+                <KeyboardPermissionScreen
+                  mode="repair"
+                  onBack={navigation.goBack}
+                />
+              )}
+            </Stack.Screen>
+          </>
+        )}
+        {androidDictationEnabled && (
+          <Stack.Screen name="Translate" component={TranslateSettingsScreen} />
+        )}
+        <Stack.Screen
+          name="AdvancedSettings"
+          component={AdvancedSettingsScreen}
+        />
+        <Stack.Screen
+          name="Billing"
+          component={Platform.OS === 'android' ? AndroidBillingScreen : BillingScreen}
+        />
+      </Stack.Navigator>
+    </NavigationContainer>
   );
 }
 
-function App(): React.JSX.Element {
-  useOverlayDictation();
+function SignedInApp({user}: {user: User}) {
+  const [store] = useState(() =>
+    openAccountStorage(user, developmentAccountNamespace),
+  );
+  const navigation = Platform.OS === 'android' ? (
+    <HomeNavigator onboarding={{user, store}} />
+  ) : (
+    <AccountOnboarding user={user} store={store}>
+      <HomeNavigator />
+    </AccountOnboarding>
+  );
+  return (
+    <AppProvider user={user} store={store}>
+      {Platform.OS === 'android' ? (
+        <BillingProvider userId={user.id}>{navigation}</BillingProvider>
+      ) : navigation}
+    </AppProvider>
+  );
+}
 
+function AppShell() {
+  const [user, setUser] = useState<User | null>();
+  const [sessionError, setSessionError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [keyboardSignUp, setKeyboardSignUp] = useState(false);
+
+  useEffect(() => {
+    installDeepLinkCapture();
+    void initializeNotifications()
+      .then(handleInitialNotificationPress)
+      .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    let current = true;
+    let observed = false;
+    const stop = observeSession(next => {
+      if (!current) {
+        return;
+      }
+      observed = true;
+      setSessionError(false);
+      setUser(next);
+    });
+    getSession()
+      .then(session => {
+        if (current && !observed) {
+          setUser(session?.user ?? null);
+        }
+      })
+      .catch(() => {
+        if (current && !observed) {
+          setSessionError(true);
+        }
+      });
+    return () => {
+      current = false;
+      stop();
+    };
+  }, [attempt]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    let listening = true;
+    const openSignUp = (url: string | null | undefined) => {
+      if (listening && isKeyboardSignUpUrl(url)) setKeyboardSignUp(true);
+    };
+    const subscription = Linking.addEventListener('url', ({url}) => {
+      openSignUp(url);
+    });
+    void Linking.getInitialURL().then(openSignUp).catch(() => undefined);
+    return () => {
+      listening = false;
+      subscription.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (user && keyboardSignUp) setKeyboardSignUp(false);
+  }, [user, keyboardSignUp]);
+
+  if (keyboardSignUp && (user === null || sessionError)) {
+    return <AuthScreen signUp />;
+  }
+  if (sessionError) {
+    return (
+      <GetStartedScreen
+        actionLabel="Retry"
+        error="Could not restore your session. Check your connection and try again."
+        onSignIn={() => {
+          setSessionError(false);
+          setAttempt(previous => previous + 1);
+        }}
+      />
+    );
+  }
+  if (user === undefined) {
+    return <SplashScreen />;
+  }
+  if (user === null) {
+    return <AuthScreen />;
+  }
+  return <SignedInApp key={user.id} user={user} />;
+}
+
+export default function App(): React.JSX.Element {
   return (
     <GestureHandlerRootView style={styles.root}>
-      <NavigationContainer>
-        <Stack.Navigator
-          screenOptions={{
-            headerShown: false,
-            contentStyle: {backgroundColor: Theme.colors.background},
-            animation: 'fade',
-          }}>
-          <Stack.Screen name="Home" component={HomeScreen} />
-        </Stack.Navigator>
-      </NavigationContainer>
+      <SafeAreaProvider>
+        <AppShell />
+      </SafeAreaProvider>
     </GestureHandlerRootView>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: Theme.colors.background,
-  },
-  container: {
-    flex: 1,
-    backgroundColor: Theme.colors.background,
-  },
-  content: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 24,
-  },
-  title: {
-    fontSize: 48,
-    fontWeight: '900',
-    color: Theme.colors.white,
-    letterSpacing: 2,
-  },
-  subtitle: {
-    fontSize: 16,
-    color: Theme.colors.white,
-    opacity: 0.6,
-    marginTop: 4,
-    marginBottom: 48,
-  },
-  statusCard: {
-    backgroundColor: Theme.colors.surface,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: Theme.colors.border,
-    padding: 24,
-    alignItems: 'center',
-    width: '100%',
-    marginBottom: 32,
-  },
-  statusIcon: {
-    fontSize: 24,
-    color: Theme.colors.green,
-    marginBottom: 8,
-  },
-  statusText: {
-    fontSize: 14,
-    color: Theme.colors.white,
-    marginTop: 12,
-    opacity: 0.8,
-  },
-  statsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    width: '100%',
-    gap: 12,
-  },
-  statBox: {
-    flex: 1,
-    backgroundColor: Theme.colors.surface,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: Theme.colors.border,
-    padding: 16,
-    alignItems: 'center',
-  },
-  statValue: {
-    fontSize: 32,
-    fontWeight: '900',
-  },
-  statLabel: {
-    fontSize: 12,
-    color: Theme.colors.white,
-    opacity: 0.5,
-    marginTop: 4,
-  },
+  root: {flex: 1, backgroundColor: Theme.colors.background},
 });
-
-export default App;

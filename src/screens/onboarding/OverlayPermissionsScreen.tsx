@@ -1,11 +1,5 @@
 import React, {useCallback, useEffect, useState} from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  AppState,
-  ScrollView,
-} from 'react-native';
+import {View, Text, StyleSheet, AppState, ScrollView} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import Animated, {FadeIn, FadeOut} from 'react-native-reanimated';
 import {Shield, Eye, Layers} from 'lucide-react-native';
@@ -18,10 +12,7 @@ import {
   openAccessibilitySettings,
 } from '../../modules/NativeOverlayBridge';
 import type {OverlayPermissions} from '../../modules/NativeOverlayBridge';
-import type {NativeStackScreenProps} from '@react-navigation/native-stack';
-import type {RootStackParamList} from '../../navigation/types';
-
-type Props = NativeStackScreenProps<RootStackParamList, 'OverlayPermissions'>;
+import type {OverlayPermissionsScreenProps} from '../../navigation/types';
 
 /**
  * Full-screen guidance page that walks the user through enabling
@@ -30,17 +21,21 @@ type Props = NativeStackScreenProps<RootStackParamList, 'OverlayPermissions'>;
  * Re-checks permissions every time the app returns to the foreground
  * (i.e. after the user comes back from Android Settings).
  */
-export default function OverlayPermissionsScreen({navigation}: Props) {
+export default function OverlayPermissionsScreen({
+  navigation,
+  route,
+}: OverlayPermissionsScreenProps) {
   const [perms, setPerms] = useState<OverlayPermissions>({
     overlay: false,
     accessibility: false,
     allGranted: false,
   });
+  const autoContinueOnGranted = route.params?.autoContinueOnGranted ?? true;
 
   const refresh = useCallback(async () => {
     const result = await checkAllOverlayPermissions();
     setPerms(result);
-    if (result.allGranted) {
+    if (autoContinueOnGranted && result.allGranted) {
       // If we came from settings, go back; otherwise replace to MainApp
       if (navigation.canGoBack()) {
         navigation.goBack();
@@ -48,7 +43,7 @@ export default function OverlayPermissionsScreen({navigation}: Props) {
         navigation.replace('MainApp');
       }
     }
-  }, [navigation]);
+  }, [autoContinueOnGranted, navigation]);
 
   // Re-check whenever the app comes back to foreground
   useEffect(() => {
@@ -87,9 +82,7 @@ export default function OverlayPermissionsScreen({navigation}: Props) {
             <View style={styles.cardHeader}>
               <Layers
                 size={22}
-                color={
-                  perms.overlay ? Theme.colors.green : Theme.colors.orange
-                }
+                color={perms.overlay ? Theme.colors.green : Theme.colors.orange}
                 strokeWidth={2}
               />
               <Text style={styles.cardTitle}>Display Over Other Apps</Text>
@@ -119,9 +112,7 @@ export default function OverlayPermissionsScreen({navigation}: Props) {
               <Eye
                 size={22}
                 color={
-                  perms.accessibility
-                    ? Theme.colors.green
-                    : Theme.colors.orange
+                  perms.accessibility ? Theme.colors.green : Theme.colors.orange
                 }
                 strokeWidth={2}
               />

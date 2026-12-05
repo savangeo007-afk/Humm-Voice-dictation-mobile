@@ -1,12 +1,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <application
       android:name=".MainApplication"
@@ -26,21 +28,66 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent-filter>
+        <intent-filter>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="humm" android:host="floating-pill-repair" />
+            <data android:scheme="humm" android:host="home" />
+            <data android:scheme="humm" android:host="signup" />
+            <data android:scheme="humm" android:host="subscription" />
+        </intent-filter>
       </activity>
+
+      <activity android:name=".DictationStartActivity" android:exported="false" />
+      <activity android:name=".KeyboardMicrophoneActivity" android:exported="false" />
+      <activity
+        android:name=".KeyboardPickerActivity"
+        android:excludeFromRecents="true"
+        android:exported="false"
+        android:taskAffinity=""
+        android:windowSoftInputMode="adjustResize" />
+
+      <service
+        android:name=".HummKeyboardTileService"
+        android:enabled="${androidDictationEnabled}"
+        android:exported="true"
+        android:icon="@drawable/ic_humm_keyboard_tile"
+        android:label="@string/humm_keyboard_name"
+        android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+        <intent-filter>
+          <action android:name="android.service.quicksettings.action.QS_TILE" />
+        </intent-filter>
+      </service>
+
+      <service
+        android:name=".HummInputMethodService"
+        android:enabled="${androidDictationEnabled}"
+        android:exported="true"
+        android:label="@string/humm_keyboard_name"
+        android:permission="android.permission.BIND_INPUT_METHOD">
+        <intent-filter>
+          <action android:name="android.view.InputMethod" />
+        </intent-filter>
+        <meta-data android:name="android.view.im" android:resource="@xml/humm_input_method" />
+      </service>
+
 
       <service
         android:name="com.humm.DictationForegroundService"
-        android:enabled="true"
+        android:enabled="${androidDictationEnabled}"
         android:exported="false"
         android:foregroundServiceType="microphone" />
 
       <service
         android:name="com.humm.HummOverlayService"
-        android:enabled="true"
+        android:enabled="${androidDictationEnabled}"
         android:exported="false" />
 
       <service
         android:name="com.humm.HummAccessibilityService"
+        android:enabled="true"
+        android:label="@string/app_name"
         android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
         android:exported="true">
         <intent-filter>

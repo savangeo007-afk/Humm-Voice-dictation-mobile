@@ -1,4 +1,10 @@
+pluginManagement { includeBuild('../node_modules/@react-native/gradle-plugin') }
+plugins { id('com.facebook.react.settings') }
+def reactNativeCli = file('../node_modules/react-native/cli.js').absolutePath
+extensions.configure(com.facebook.react.ReactSettingsExtension) { settings ->
+    settings.autolinkLibrariesFromCommand(['node', reactNativeCli, 'config'])
+}
+
 rootProject.name = 'Humm'
-apply from: file("../node_modules/@react-native-community/cli-platform-android/native_modules.gradle"); applyNativeModulesSettingsGradle(settings)
 include ':app'
 includeBuild('../node_modules/@react-native/gradle-plugin')

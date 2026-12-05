@@ -1,12 +1,12 @@
 import React from 'react';
 import {View, Text, Pressable, ScrollView, StyleSheet} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
-import {StatusBar} from 'react-native';
 import {ChevronLeft, Check, X} from 'lucide-react-native';
 import {Theme} from '../../theme';
 import {useApp} from '../../context/AppContext';
 import MorphicCard from '../../components/MorphicCard';
 import MorphicButton from '../../components/MorphicButton';
+import {androidDictationEnabled} from '../../services/androidDictation';
 import type {BillingScreenProps} from '../../navigation/types';
 
 type FeatureComparison = {
@@ -16,13 +16,8 @@ type FeatureComparison = {
 };
 
 const FEATURE_TABLE: FeatureComparison[] = [
-  {feature: 'Local Whisper transcription', free: true, premium: true},
   {feature: 'Custom dictionary', free: true, premium: true},
   {feature: 'Personal contexts', free: true, premium: true},
-  {feature: 'Sarvam AI engine', free: false, premium: true},
-  {feature: 'Cloud AI routing', free: false, premium: true},
-  {feature: 'Multi-language support', free: false, premium: true},
-  {feature: 'Priority processing', free: false, premium: true},
 ];
 
 const GREEN_ALPHA = Theme.colors.green + '20';
@@ -33,7 +28,6 @@ export default function BillingScreen({navigation}: BillingScreenProps) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="light-content" />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
@@ -84,9 +78,11 @@ export default function BillingScreen({navigation}: BillingScreenProps) {
           <View style={styles.freeSection}>
             <MorphicCard style={styles.freePlanCard}>
               <Text style={styles.freePlanTitle}>You are on the Free plan</Text>
-              <Text style={styles.freePlanDescription}>
-                Upgrade to Premium to unlock cloud AI, Sarvam engine, and more.
-              </Text>
+              {!androidDictationEnabled && (
+                <Text style={styles.freePlanDescription}>
+                  Dictation is temporarily paused.
+                </Text>
+              )}
             </MorphicCard>
 
             <View style={styles.comparisonSection}>
@@ -126,7 +122,7 @@ export default function BillingScreen({navigation}: BillingScreenProps) {
               ))}
             </View>
 
-            <MorphicButton label="Upgrade to Premium" onPress={() => {}} />
+            <MorphicButton label="Premium Controls" onPress={() => {}} />
           </View>
         )}
       </ScrollView>

@@ -4,13 +4,27 @@ import {
   PermissionsAndroid,
   Platform,
 } from 'react-native';
+import {
+  checkAccessibilityPermission as checkNativeAccessibilityPermission,
+  checkOverlayPermission as checkNativeOverlayPermission,
+  openAccessibilitySettings as openNativeAccessibilitySettings,
+  openOverlaySettings as openNativeOverlaySettings,
+} from '../modules/NativeOverlayBridge';
 
 export type PermissionState = {
   microphone: boolean;
   notifications: boolean;
   overlay: boolean;
+  accessibility: boolean;
   battery: boolean;
 };
+
+const HummBridge = NativeModules.HummBridge as
+  | {
+      checkBatteryOptimizationDisabled?: () => Promise<boolean>;
+      openNotificationSettings?: () => void;
+    }
+  | undefined;
 
 export async function checkMicrophonePermission(): Promise<boolean> {
   if (Platform.OS !== 'android') {
@@ -42,6 +56,26 @@ export async function requestMicrophonePermission(): Promise<boolean> {
   return result === PermissionsAndroid.RESULTS.GRANTED;
 }
 
+export async function requestNotificationPermission(): Promise<boolean> {
+  if (Platform.OS !== 'android' || Platform.Version < 33) {
+    return true;
+  }
+  const alreadyGranted = await checkNotificationPermission();
+  if (alreadyGranted) {
+    return true;
+  }
+  const result = await PermissionsAndroid.request(
+    PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS,
+    {
+      title: 'Notification Access',
+      message: 'Humm uses notifications to show recording and transcription status.',
+      buttonPositive: 'Allow',
+      buttonNegative: 'Not now',
+    },
+  );
+  return result === PermissionsAndroid.RESULTS.GRANTED;
+}
+
 export async function checkNotificationPermission(): Promise<boolean> {
   if (Platform.OS !== 'android') {
     return true;
@@ -54,104 +88,112 @@ export async function checkNotificationPermission(): Promise<boolean> {
   );
 }
 
-export async function requestNotificationPermission(): Promise<boolean> {
-  if (Platform.OS !== 'android') {
-    return true;
+export async function openNotificationSettings(): Promise<void> {
+  if (Platform.OS === 'android') {
+    if (HummBridge?.openNotificationSettings) {
+      HummBridge.openNotificationSettings();
+    } else {
+      await Linking.openSettings();
+    }
   }
-  if (Platform.Version < 33) {
-    return true;
-  }
-
-  const alreadyGranted = await checkNotificationPermission();
-  if (alreadyGranted) {
-    return true;
-  }
-
-  const result = await PermissionsAndroid.request(
-    PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS,
-    {
-      title: 'Notification Access',
-      message:
-        'Humm uses notifications to show retry options when auto-paste fails.',
-      buttonPositive: 'Allow',
-      buttonNegative: 'Not Now',
-    },
-  );
-  return result === PermissionsAndroid.RESULTS.GRANTED;
 }
 
 export async function checkOverlayPermission(): Promise<boolean> {
   if (Platform.OS !== 'android') {
     return true;
   }
-
-  const permissionsAndroidAny = PermissionsAndroid as unknown as {
-    canDrawOverlays?: () => Promise<boolean>;
-  };
-
-  if (permissionsAndroidAny.canDrawOverlays) {
-    return permissionsAndroidAny.canDrawOverlays();
-  }
-
-  return false;
+  return checkNativeOverlayPermission();
 }
 
 export async function openOverlayPermission(): Promise<void> {
   if (Platform.OS !== 'android') {
     return;
   }
-  await Linking.openSettings();
+  openNativeOverlaySettings();
 }
 
-export async function checkBatteryOptimizationDisabled(): Promise<boolean> {
+export async function checkAccessibilityPermission(): Promise<boolean> {
   if (Platform.OS !== 'android') {
     return true;
   }
-  const moduleAny = NativeModules.IntentLauncher as
-    | {isIgnoringBatteryOptimizations?: () => Promise<boolean>}
-    | undefined;
+  return checkNativeAccessibilityPermission();
+}
 
-  if (moduleAny?.isIgnoringBatteryOptimizations) {
-    return moduleAny.isIgnoringBatteryOptimizations();
+export async function checkBatteryOptimizationDisabled(): Promise<boolean> {
+  if (Platform.OS !== 'android' || Platform.Version < 23) {
+    return true;
   }
+  if (!HummBridge?.checkBatteryOptimizationDisabled) {
+    throw new Error('Battery optimization status is unavailable');
+  }
+  return HummBridge.checkBatteryOptimizationDisabled();
+}
 
-  return false;
+function batterySettingsMode() {
+  const manufacturer =
+    Platform.OS === 'android'
+      ? Platform.constants.Manufacturer?.toLowerCase()
+      : undefined;
+  if (manufacturer === 'xiaomi') {
+    return 'xiaomi';
+  }
+  return manufacturer === 'samsung' ? 'samsung' : 'standard';
+}
+
+export function batterySettingsPath(): string {
+  switch (batterySettingsMode()) {
+    case 'xiaomi':
+      return 'Settings > Apps > Manage apps > Humm > Battery saver > No restrictions';
+    case 'samsung':
+      return 'Settings > Apps > Humm > Battery > Unrestricted';
+    default:
+      return 'Settings > Apps > Humm > App battery usage > Unrestricted';
+  }
 }
 
 export async function openBatteryOptimization(): Promise<void> {
   if (Platform.OS !== 'android') {
     return;
   }
-  try {
-    const intent = NativeModules.IntentLauncher;
-    if (intent?.startActivity) {
-      await intent.startActivity({
-        action: 'android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS',
-      });
+  if (batterySettingsMode() === 'standard') {
+    try {
+      await Linking.sendIntent(
+        'android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS',
+      );
       return;
+    } catch {
+      // Some Android builds expose these controls only under app settings.
     }
-  } catch {}
+  }
   await Linking.openSettings();
 }
 
 export async function openAccessibilitySettings(): Promise<void> {
-  if (Platform.OS !== 'android') {
-    return;
-  }
-  try {
-    await Linking.sendIntent('android.settings.ACCESSIBILITY_SETTINGS');
-  } catch {
-    await Linking.openSettings();
+  if (Platform.OS === 'android') {
+    openNativeAccessibilitySettings();
   }
 }
 
-export async function getPermissionState(): Promise<PermissionState> {
-  const [microphone, notifications, overlay, battery] = await Promise.all([
-    checkMicrophonePermission(),
-    checkNotificationPermission(),
-    checkOverlayPermission(),
-    checkBatteryOptimizationDisabled(),
-  ]);
+export async function getPermissionStatus() {
+  const [microphone, notifications, overlay, accessibility, battery] =
+    await Promise.all([
+      checkMicrophonePermission().catch(() => null),
+      checkNotificationPermission().catch(() => null),
+      checkOverlayPermission().catch(() => null),
+      checkAccessibilityPermission().catch(() => null),
+      checkBatteryOptimizationDisabled().catch(() => null),
+    ]);
 
-  return {microphone, notifications, overlay, battery};
+  return {microphone, notifications, overlay, accessibility, battery};
+}
+
+export async function getPermissionState(): Promise<PermissionState> {
+  const status = await getPermissionStatus();
+  return {
+    microphone: status.microphone === true,
+    notifications: status.notifications === true,
+    overlay: status.overlay === true,
+    accessibility: status.accessibility === true,
+    battery: status.battery === true,
+  };
 }

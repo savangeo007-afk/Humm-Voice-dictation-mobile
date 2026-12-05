@@ -1,0 +1,8 @@
+project_id = "xuywudntgfvuxunkdnlo"
+
+[functions.dictation-plan]
+# The handler validates the Supabase session before reading the current user's plan.
+verify_jwt = false
+
+[functions.stream-transcribe]
+verify_jwt = false

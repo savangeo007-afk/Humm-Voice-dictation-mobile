@@ -14,7 +14,7 @@ import type {DictionaryEntry} from '../types';
 type DictionaryCardProps = {
   entry: DictionaryEntry;
   onEdit: (entry: DictionaryEntry) => void;
-  onDelete: (entry: DictionaryEntry) => void;
+  onDelete?: (entry: DictionaryEntry) => void;
 };
 
 export default function DictionaryCard({
@@ -29,7 +29,7 @@ export default function DictionaryCard({
   }, [entry, onEdit]);
 
   const handleDelete = useCallback(() => {
-    onDelete(entry);
+    onDelete?.(entry);
   }, [entry, onDelete]);
 
   return (
@@ -45,9 +45,13 @@ export default function DictionaryCard({
         <MorphicCard style={styles.card}>
           <View style={styles.row}>
             <View style={styles.mapping}>
-              <Text style={styles.wrong}>{entry.wrong}</Text>
+              <Text style={styles.wrong}>
+                {entry.wrong?.trim() ? entry.wrong : 'undefined'}
+              </Text>
               <ArrowRight size={16} color={Theme.colors.textSecondary} />
-              <Text style={styles.correct}>{entry.correct}</Text>
+              <Text style={styles.correct}>
+                {entry.correct?.trim() ? entry.correct : 'undefined'}
+              </Text>
             </View>
             <View style={styles.actions}>
               <Pressable
@@ -56,12 +60,14 @@ export default function DictionaryCard({
                 style={styles.actionBtn}>
                 <Pencil size={16} color={Theme.colors.textSecondary} />
               </Pressable>
-              <Pressable
-                onPress={handleDelete}
-                hitSlop={8}
-                style={styles.actionBtn}>
-                <Trash2 size={16} color={Theme.colors.error} />
-              </Pressable>
+              {onDelete && (
+                <Pressable
+                  onPress={handleDelete}
+                  hitSlop={8}
+                  style={styles.actionBtn}>
+                  <Trash2 size={16} color={Theme.colors.error} />
+                </Pressable>
+              )}
             </View>
           </View>
         </MorphicCard>

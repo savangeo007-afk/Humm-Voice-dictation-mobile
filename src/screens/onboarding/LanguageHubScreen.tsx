@@ -1,237 +1,102 @@
-import React, {useState, useMemo} from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  StatusBar,
-  SafeAreaView,
-  ScrollView,
-} from 'react-native';
+import React, {useState} from 'react';
+import {View, Text, StyleSheet} from 'react-native';
 import {Theme} from '../../theme';
-import MorphicButton from '../../components/MorphicButton';
 import MorphicInput from '../../components/MorphicInput';
-import StepIndicator from '../../components/onboarding/StepIndicator';
+import OnboardingFrame, {
+  type OnboardingStepProps,
+} from '../../components/onboarding/OnboardingFrame';
 import LanguageChip from '../../components/onboarding/LanguageChip';
-import type {LanguageHubScreenProps} from '../../navigation/types';
+import {ALL_LANGUAGES} from '../../constants/languages';
 
-const ALL_LANGUAGES = [
-  'English',
-  'Hindi',
-  'Tamil',
-  'Telugu',
-  'Kannada',
-  'Malayalam',
-  'Bengali',
-  'Marathi',
-  'Gujarati',
-  'Punjabi',
-  'Urdu',
-  'Odia',
-  'Assamese',
-  'Maithili',
-  'Sanskrit',
-  'Nepali',
-  'Sindhi',
-  'Konkani',
-  'Dogri',
-  'Manipuri',
-  'Bodo',
-  'Santali',
-  'Kashmiri',
-  'Arabic',
-  'French',
-  'Spanish',
-  'German',
-  'Portuguese',
-  'Italian',
-  'Dutch',
-  'Russian',
-  'Japanese',
-  'Korean',
-  'Mandarin Chinese',
-  'Cantonese',
-  'Thai',
-  'Vietnamese',
-  'Indonesian',
-  'Malay',
-  'Turkish',
-  'Persian',
-  'Swahili',
-  'Amharic',
-  'Yoruba',
-  'Igbo',
-  'Hausa',
-  'Zulu',
-  'Afrikaans',
-  'Polish',
-  'Czech',
-  'Romanian',
-  'Hungarian',
-  'Greek',
-  'Swedish',
-  'Norwegian',
-  'Danish',
-  'Finnish',
-  'Ukrainian',
-  'Bulgarian',
-  'Serbian',
-  'Croatian',
-  'Catalan',
-  'Basque',
-  'Galician',
-  'Welsh',
-  'Irish',
-  'Scottish Gaelic',
-  'Icelandic',
-  'Latvian',
-  'Lithuanian',
-  'Estonian',
-  'Slovak',
-  'Slovenian',
-  'Albanian',
-  'Macedonian',
-  'Bosnian',
-  'Montenegrin',
-  'Georgian',
-  'Armenian',
-  'Azerbaijani',
-  'Uzbek',
-  'Kazakh',
-  'Turkmen',
-  'Tajik',
-  'Kyrgyz',
-  'Mongolian',
-  'Burmese',
-  'Khmer',
-  'Lao',
-  'Sinhala',
-  'Filipino',
-  'Tagalog',
-  'Cebuano',
-  'Javanese',
-  'Sundanese',
-  'Malagasy',
-  'Somali',
-  'Pashto',
-  'Dari',
-  'Kurdish',
-  'Hebrew',
-  'Yiddish',
-  'Auto-Detect',
-];
+const AUTO_DETECT = 'Auto-Detect';
+const NAMED_LANGUAGES = ALL_LANGUAGES.filter(
+  language => language !== AUTO_DETECT,
+);
+
+type LanguageHubScreenProps = OnboardingStepProps & {
+  initialValues: string[];
+  onContinue: (languages: string[]) => void;
+};
 
 export default function LanguageHubScreen({
-  navigation,
-  route,
+  initialValues,
+  onContinue,
+  ...stepProps
 }: LanguageHubScreenProps) {
-  const {name, age} = route.params ?? {};
   const [search, setSearch] = useState('');
-  const [selected, setSelected] = useState<string[]>([]);
-
-  const filteredLanguages = useMemo(() => {
-    if (!search.trim()) {
-      return ALL_LANGUAGES;
-    }
-    const query = search.toLowerCase().trim();
-    return ALL_LANGUAGES.filter(lang => lang.toLowerCase().includes(query));
-  }, [search]);
+  const [selected, setSelected] = useState(initialValues);
+  const query = search.trim().toLowerCase();
+  const filteredLanguages = NAMED_LANGUAGES.filter(language =>
+    language.toLowerCase().includes(query),
+  );
 
   const toggleLanguage = (language: string) => {
-    setSelected(prev =>
-      prev.includes(language)
-        ? prev.filter(l => l !== language)
-        : [...prev, language],
+    setSelected(previous =>
+      previous.includes(language)
+        ? previous.filter(item => item !== language)
+        : [...previous, language],
     );
   };
 
-  const canContinue = selected.length > 0;
-
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar
-        barStyle="light-content"
-        backgroundColor={Theme.colors.background}
-      />
-
-      <View style={styles.header}>
-        <StepIndicator totalSteps={7} currentStep={2} />
-      </View>
-
-      <Text style={styles.title}>Language Hub</Text>
+    <OnboardingFrame
+      {...stepProps}
+      onContinue={() => onContinue(selected)}
+      disabled={selected.length === 0}
+      afterContent={
+        selected.length > 0 && (
+          <Text accessibilityLiveRegion="polite" style={styles.selectedCount}>
+            {selected.length} language{selected.length !== 1 ? 's' : ''}{' '}
+            selected
+          </Text>
+        )
+      }>
+      <Text accessibilityRole="header" style={styles.title}>
+        Language Hub
+      </Text>
       <Text style={styles.subtitle}>Select your spoken languages</Text>
-
+      <View style={styles.autoDetect}>
+        <LanguageChip
+          language={AUTO_DETECT}
+          selected={selected.includes(AUTO_DETECT)}
+          onPress={() => toggleLanguage(AUTO_DETECT)}
+          disabled={stepProps.busy}
+        />
+      </View>
       <View style={styles.searchContainer}>
         <MorphicInput
           label="Search languages"
           value={search}
           onChangeText={setSearch}
           placeholder="Type to filter..."
+          editable={!stepProps.busy}
         />
       </View>
-
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={styles.chipGrid}
-        keyboardShouldPersistTaps="handled">
+      <View style={styles.chipGrid}>
         {filteredLanguages.map(language => (
           <LanguageChip
             key={language}
             language={language}
             selected={selected.includes(language)}
             onPress={() => toggleLanguage(language)}
+            disabled={stepProps.busy}
           />
         ))}
-      </ScrollView>
-
-      {selected.length > 0 && (
-        <Text style={styles.selectedCount}>
-          {selected.length} language{selected.length !== 1 ? 's' : ''} selected
+      </View>
+      {filteredLanguages.length === 0 && (
+        <Text accessibilityLiveRegion="polite" style={styles.subtitle}>
+          No matching languages
         </Text>
       )}
-
-      <View style={styles.footer}>
-        <View style={styles.buttonRow}>
-          <View style={styles.backButton}>
-            <MorphicButton
-              variant="ghost"
-              label="Back"
-              onPress={() => navigation.goBack()}
-            />
-          </View>
-          <View style={styles.nextButton}>
-            <MorphicButton
-              variant="primary"
-              label="Continue"
-              onPress={() =>
-                navigation.navigate('SarvamIntro', {
-                  name,
-                  age,
-                  languages: selected,
-                })
-              }
-              disabled={!canContinue}
-            />
-          </View>
-        </View>
-      </View>
-    </SafeAreaView>
+    </OnboardingFrame>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Theme.colors.background,
-    paddingHorizontal: Theme.spacing.xl,
-  },
-  header: {
-    paddingTop: Theme.spacing.lg,
-  },
   title: {
     fontFamily: Theme.typography.anton,
     fontSize: 32,
     color: Theme.colors.textPrimary,
-    marginTop: Theme.spacing.xxl,
     marginBottom: Theme.spacing.sm,
   },
   subtitle: {
@@ -240,17 +105,17 @@ const styles = StyleSheet.create({
     color: Theme.colors.textSecondary,
     marginBottom: Theme.spacing.lg,
   },
-  searchContainer: {
+  autoDetect: {
+    alignItems: 'flex-start',
     marginBottom: Theme.spacing.lg,
   },
-  scrollView: {
-    flex: 1,
+  searchContainer: {
+    marginBottom: Theme.spacing.lg,
   },
   chipGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: Theme.spacing.sm,
-    paddingBottom: Theme.spacing.lg,
   },
   selectedCount: {
     fontFamily: Theme.typography.interMedium,
@@ -258,18 +123,5 @@ const styles = StyleSheet.create({
     color: Theme.colors.orange,
     textAlign: 'center',
     paddingVertical: Theme.spacing.sm,
-  },
-  footer: {
-    paddingBottom: Theme.spacing.xxl,
-  },
-  buttonRow: {
-    flexDirection: 'row',
-    gap: Theme.spacing.md,
-  },
-  backButton: {
-    flex: 1,
-  },
-  nextButton: {
-    flex: 2,
   },
 });

@@ -7,6 +7,8 @@ This document lists the screens currently implemented in code, including:
 - spacing/padding on each screen
 - code references (file + line ranges)
 
+Android dictation and translation start from the floating pill. When online, the microphone starts while Humm checks the plan directly with Supabase. Offline recording uses the last verified plan. See the [Android v4.1 pipeline diagram](docs/humm-core-transcription-pipeline-v4.1.svg) and its [Mermaid source](docs/humm-core-transcription-pipeline-v4.1.mermaid).
+
 ## Spacing Scale Used Across Screens
 
 Defined in `src/theme/index.ts`:
@@ -30,43 +32,28 @@ Reference: `src/theme/index.ts` (lines 31-39).
 2. `GetStarted`
 3. `AboutYou`
 4. `LanguageHub`
-5. `SarvamIntro`
-6. `Auth`
-7. `PermissionsConsent`
-8. `Welcome`
-9. `MainApp`
+5. `Auth`
+6. `Welcome`
+7. `MainApp`
 
-Code references:
-- Route types (declared order): `src/navigation/types.ts` (lines 10-24)
-- Onboarding completion routing from splash: `src/screens/SplashScreen.tsx` (lines 10-15)
-- Per-screen onboarding step progress (`StepIndicator` current step):
-  - `GetStarted`: `currentStep={0}` at `src/screens/onboarding/GetStartedScreen.tsx` (line 15)
-  - `AboutYou`: `currentStep={1}` at `src/screens/onboarding/AboutYouScreen.tsx` (line 27)
-  - `LanguageHub`: `currentStep={2}` at `src/screens/onboarding/LanguageHubScreen.tsx` (line 152)
-  - `SarvamIntro`: `currentStep={3}` at `src/screens/onboarding/SarvamIntroScreen.tsx` (line 49)
-  - `Auth`: `currentStep={4}` at `src/screens/onboarding/AuthScreen.tsx` (line 65)
-  - `PermissionsConsent`: `currentStep={5}` at `src/screens/onboarding/PermissionsConsentScreen.tsx` (line 106)
-  - `Welcome`: `currentStep={6}` at `src/screens/onboarding/WelcomeScreen.tsx` (line 34)
+The five onboarding screens use consecutive step indicators. Signing in or skipping goes directly to Welcome with the selected profile and languages.
 
-### B. Main app tab order (Floating Pill)
+### B. Main app tab order
 
 1. **Home**
-2. **Dictionary** (your requested secondary key screen)
+2. **Dictionary**
 3. **Contexts**
 4. **Settings**
 
-Code references:
-- Tab order: `src/components/FloatingPill.tsx` (lines 17-22)
-- Main content switch mapping: `src/screens/MainAppScreen.tsx` (lines 21-30)
+The in-app tab bar is defined in `src/screens/MainAppScreen.tsx`.
 
 ### C. Settings sub-screen order (from Settings Hub menu)
 
 1. `PersonalDetails`
-2. `SarvamConfig`
-3. `BYOKHub`
+2. `FloatingPillRepair` (Android)
+3. `ManageHummKeyboard` (Android)
 4. `Billing`
-
-Code reference: `src/screens/SettingsHubScreen.tsx` (lines 16-21).
+5. `AdvancedSettings`
 
 ---
 
@@ -128,7 +115,7 @@ Code reference: `src/screens/SettingsHubScreen.tsx` (lines 16-21).
 
 **Buttons**
 - `Back` -> previous screen (lines 191-195).
-- `Continue` -> `SarvamIntro` with `{name, age, languages}` (lines 198-208), disabled until at least one language selected.
+- `Continue` opens `Auth` with `{name, age, languages}` after at least one language is selected.
 - Language chips are pressable selections via `LanguageChip` (lines 172-178).
 
 **UI Components**
@@ -147,34 +134,11 @@ Code reference: `src/screens/SettingsHubScreen.tsx` (lines 16-21).
 
 ---
 
-## 2.5 Sarvam Intro (`src/screens/onboarding/SarvamIntroScreen.tsx`)
+## 2.5 Auth (`src/screens/onboarding/AuthScreen.tsx`)
 
 **Buttons**
-- `Back` -> previous screen (lines 95-99).
-- `Continue` -> `Auth` (line 105).
-
-**UI Components**
-- `StepIndicator`, `MorphicCard` hero, description text, mapped feature rows with icons, footer buttons.
-
-**Spacing / layout**
-- Container: `paddingHorizontal: xl (24)` (line 118).
-- Header top: `lg (16)` (line 121).
-- Scroll content: top `xxl (32)`, bottom `xl (24)` (lines 127-128).
-- Hero card: vertical padding `xxxl (48)`, bottom margin `xxl (32)` (lines 133-134).
-- Description bottom margin: `xxl (32)` (line 147).
-- Feature list gap: `lg (16)` (line 150).
-- Feature row gap: `lg (16)` (line 155).
-- Feature title bottom: `xs (4)` (line 174).
-- Footer bottom: `xxl (32)` (line 183).
-- Button row gap: `md (12)` and `flex 1:2` split (lines 187, 189-193).
-
----
-
-## 2.6 Auth (`src/screens/onboarding/AuthScreen.tsx`)
-
-**Buttons**
-- `Continue with Google` -> `handleGoogleSignIn` (lines 90-95) -> on success navigates to `PermissionsConsent` (lines 39-42).
-- `Skip for now` -> `PermissionsConsent` (line 57).
+- `Continue with Google` opens Welcome after sign-in.
+- `Skip for now` saves a local profile and opens Welcome.
 
 **UI Components**
 - `StepIndicator`, `HummLogo`, title/subtitle, optional loader/error text, two `MorphicButton`s.
@@ -190,30 +154,7 @@ Code reference: `src/screens/SettingsHubScreen.tsx` (lines 16-21).
 
 ---
 
-## 2.7 Permissions Consent (`src/screens/onboarding/PermissionsConsentScreen.tsx`)
-
-**Buttons**
-- `Enable` (per permission card) (lines 147-152).
-- `Configure All` (lines 162-166).
-- Footer row: `Back`, `Skip`, `Next` (lines 170-188).
-
-**UI Components**
-- `StepIndicator`, title/subtitle, scrollable list of permission `MorphicCard`s, icon states (`CheckCircle`), footer action buttons.
-
-**Spacing / layout**
-- Container: `paddingHorizontal: xl (24)` (line 200).
-- Header top: `lg (16)` (line 203).
-- Title top margin: `xxl (32)`; bottom `sm (8)` (lines 209-210).
-- Subtitle bottom margin: `xl (24)` (line 216).
-- Scroll content card gap: `md (12)`, bottom padding `lg (16)` (lines 222-223).
-- Permission card internal padding: `lg (16)` (line 226).
-- Permission row gap: `md (12)` (line 231).
-- Footer bottom: `xxl (32)` with footer gap `md (12)` (lines 262-263).
-- Footer button row gap: `md (12)` (line 267).
-
----
-
-## 2.8 Welcome (`src/screens/onboarding/WelcomeScreen.tsx`)
+## 2.6 Welcome (`src/screens/onboarding/WelcomeScreen.tsx`)
 
 **Buttons**
 - `Let's Go` -> marks onboarding complete and resets to `MainApp` (lines 21-26, 65-69).
@@ -234,43 +175,19 @@ Code reference: `src/screens/SettingsHubScreen.tsx` (lines 16-21).
 
 ---
 
-## 2.9 Main App Container (`src/screens/MainAppScreen.tsx`)
+## 2.7 Main App Container (`src/screens/MainAppScreen.tsx`)
 
-**Buttons**
-- Tab buttons are in `FloatingPill`.
-
-**UI Components**
-- `SafeAreaView`, dynamic content area (`Home`, `Dictionary`, `Contexts`, `Settings`), `FloatingPill`.
-
-**Spacing / layout**
-- Container full screen, no explicit padding in this file.
-- `FloatingPill` is absolutely positioned `bottom: 32` (`src/components/FloatingPill.tsx`, line 90).
+The in-app tab bar switches between Home, Dictionary, Contexts, and Settings.
 
 ---
 
-## 2.10 Home (Primary Key Screen) (`src/screens/HomeScreen.tsx`)
+## 2.8 Home (Primary Key Screen) (`src/screens/HomeScreen.tsx`)
 
-**Buttons / interactions**
-- Transcription copy action (`Clipboard.setString`) handled by card callbacks (lines 24-26, 132-138).
-- Retry/delete actions exposed via `TranscriptionCard` callbacks (lines 28-37, 132-138).
-
-**UI Components**
-- `HummLogo`, 4 `StatChip`s (`Total Words`, `Apps`, `WPM`, `Languages`), status indicator, transcription section, `MorphicCard` empty state.
-
-**Spacing / layout**
-- Scroll content: `paddingHorizontal: xl (24)`, `paddingTop: lg (16)` (lines 154-155).
-- Stats grid top margin: `xl (24)` and gap `sm (8)` (lines 158-159).
-- Stats row gap: `sm (8)` (line 163).
-- Status row top margin `lg (16)`, vertical padding `sm (8)`, gap `sm (8)` (lines 171-173).
-- Section top margin `xxl (32)` (line 186).
-- Section title bottom margin `lg (16)` (line 192).
-- Empty card vertical padding `xxxl (48)` (line 196).
-- Empty content gap `lg (16)` (line 200).
-- Bottom spacer height `100` (line 217).
+Home displays dictation status, usage stats, and saved transcriptions. Tap a transcript to copy it, or open its menu to copy or delete it.
 
 ---
 
-## 2.11 Custom Dictionary (Secondary Key Screen) (`src/screens/CustomDictionaryScreen.tsx`)
+## 2.9 Custom Dictionary (Secondary Key Screen) (`src/screens/CustomDictionaryScreen.tsx`)
 
 **Buttons**
 - Header: `Add Word` (lines 90-95).
@@ -295,7 +212,7 @@ Code reference: `src/screens/SettingsHubScreen.tsx` (lines 16-21).
 
 ---
 
-## 2.12 Personal Contexts (`src/screens/PersonalContextsScreen.tsx`)
+## 2.10 Personal Contexts (`src/screens/PersonalContextsScreen.tsx`)
 
 **Buttons**
 - Header: `Add Context` (lines 90-95).
@@ -319,38 +236,17 @@ Code reference: `src/screens/SettingsHubScreen.tsx` (lines 16-21).
 
 ---
 
-## 2.13 Settings Hub (`src/screens/SettingsHubScreen.tsx`)
+## 2.11 Settings Hub (`src/screens/SettingsHubScreen.tsx`)
 
-**Buttons**
-- Menu card press targets:
-  - `Personal Details`
-  - `Sarvam Configuration`
-  - `BYOK Hub`
-  - `Billing & Subscriptions`
-  (lines 16-21, 42-55)
-- `Privacy Mode` switch (`MorphicSwitch`) (lines 69-72).
-
-**UI Components**
-- Title, menu list of pressable `MorphicCard`s, icon containers, chevrons, privacy card + custom switch.
-
-**Spacing / layout**
-- Scroll content: horizontal `xl (24)`, top `lg (16)` (lines 88-89).
-- Title bottom margin: `xxl (32)` (line 95).
-- Menu list gap: `md (12)` (line 98).
-- Menu card padding: vertical `lg (16)`, horizontal `lg (16)` (lines 101-102).
-- Menu left row gap: `lg (16)` (line 112).
-- Privacy section top margin: `xxxl (48)` (line 128).
-- Privacy card padding: vertical `lg (16)`, horizontal `lg (16)` (lines 131-132).
-- Privacy text right margin: `lg (16)` (line 141).
-- Bottom spacer: height `100` (line 156).
+Menu cards open Personal Details, Floating Pill, Manage Humm Keyboard, Billing & Subscriptions, and Advanced Settings. Sign out sits below the menu and account sync actions.
 
 ---
 
-## 2.14 Personal Details (`src/screens/settings/PersonalDetailsScreen.tsx`)
+## 2.12 Personal Details (`src/screens/settings/PersonalDetailsScreen.tsx`)
 
 **Buttons**
 - Back icon button (`Pressable`) (lines 42-47).
-- No explicit save button (auto-save via `useAutoSave`) (lines 19-33).
+- Save applies edits to personal details.
 
 **UI Components**
 - Header with back + title, two `MorphicInput`s (name/age), optional language chips section.
@@ -366,46 +262,13 @@ Code reference: `src/screens/SettingsHubScreen.tsx` (lines 16-21).
 
 ---
 
-## 2.15 Sarvam Configuration (`src/screens/settings/SarvamConfigScreen.tsx`)
+## 2.13 Advanced Settings (`src/screens/settings/AdvancedSettingsScreen.tsx`)
 
-**Buttons**
-- Back icon button (lines 34-39).
-- If free plan: `Upgrade to Premium` -> `Billing` (lines 99-102).
-
-**UI Components**
-- Header, hero logo `MorphicCard`, conditional premium/free sections, feature list rows, disclaimer text.
-
-**Spacing / layout**
-- Scroll content: horizontal `xl (24)`, top `lg (16)`, bottom `xxxl (48)` (lines 123-125).
-- Header gap `lg (16)`, bottom margin `xxl (32)` (lines 130-131).
-- Logo card vertical padding `xxl (32)`, bottom margin `xxl (32)` (lines 148-149).
-- Premium section gap `lg (16)` (line 163).
-- Free section gap `xl (24)` (line 198).
-- Feature list gap `md (12)` and row gap `md (12)` (lines 212, 217).
-- Disclaimer top margin `xxxl (48)` (line 238).
+Privacy Mode controls cloud history. Sound feedback and Haptic feedback are account preferences.
 
 ---
 
-## 2.16 BYOK Hub (`src/screens/settings/BYOKHubScreen.tsx`)
-
-**Buttons**
-- Back icon button (lines 42-47).
-- Optional `Clear Key` button when key is present (lines 78-83).
-
-**UI Components**
-- Header/title/subtitle, explanation `MorphicCard`, secure `MorphicInput`, key status badge.
-
-**Spacing / layout**
-- Scroll content: horizontal `xl (24)`, top `lg (16)` (lines 100-101).
-- Header gap `lg (16)`, bottom margin `xxl (32)` (lines 106-107).
-- Subtitle top margin `2` (line 126).
-- Explanation card bottom margin `xxl (32)` (line 129).
-- Input section bottom margin `xl (24)` (line 138).
-- Status badge: vertical padding `sm (8)`, horizontal `lg (16)`, row gap `sm (8)` (lines 148, 151-152).
-
----
-
-## 2.17 Billing & Subscriptions (`src/screens/settings/BillingScreen.tsx`)
+## 2.14 Billing & Subscriptions (`src/screens/settings/BillingScreen.tsx`)
 
 **Buttons**
 - Back icon button (lines 42-47).

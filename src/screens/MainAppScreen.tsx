@@ -1,30 +1,54 @@
-import React, {useState, useCallback, useRef, useEffect} from 'react';
-import {View, StyleSheet, StatusBar} from 'react-native';
-import {SafeAreaView} from 'react-native-safe-area-context';
+import React, {useRef, useEffect, useState} from 'react';
+import {Platform, View, StyleSheet, Pressable, Text} from 'react-native';
+import {SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
   withTiming,
+  withSpring,
   Easing,
 } from 'react-native-reanimated';
-import FloatingPill from '../components/FloatingPill';
-import DictationControls from '../components/DictationControls';
+import {BookText, Home, Settings, SlidersHorizontal, WandSparkles} from 'lucide-react-native';
 import {HomeContent} from './HomeScreen';
 import {CustomDictionaryContent} from './CustomDictionaryScreen';
 import {PersonalContextsContent} from './PersonalContextsScreen';
 import {SettingsHubContent} from './SettingsHubScreen';
+import {TonesContent} from './TonesScreen';
 import {Theme} from '../theme';
+import {useHaptics} from '../hooks/useHaptics';
 import {useReducedMotion} from '../hooks/useReducedMotion';
 
-type TabKey = 'home' | 'dictionary' | 'contexts' | 'settings';
+type TabKey = 'home' | 'dictionary' | 'contexts' | 'settings' | 'tones';
 
-const TAB_KEYS: TabKey[] = ['home', 'dictionary', 'contexts', 'settings'];
+const TAB_BAR_BORDER_WIDTH = 1;
+const TAB_BAR_HEIGHT_INCREASE = 0.005;
+const TAB_KEYS: TabKey[] =
+  Platform.OS === 'android'
+    ? ['home', 'dictionary', 'contexts', 'tones', 'settings']
+    : ['home', 'dictionary', 'contexts', 'settings'];
 
-const TAB_COMPONENTS: Record<TabKey, React.ComponentType> = {
+const TAB_LABELS: Record<TabKey, string> = {
+  home: 'Home',
+  dictionary: 'Dictionary',
+  contexts: 'Contexts',
+  settings: 'Settings',
+  tones: 'Tones',
+};
+
+const TAB_COMPONENTS: Record<TabKey, React.ComponentType<{active?: boolean}>> = {
   home: HomeContent,
   dictionary: CustomDictionaryContent,
   contexts: PersonalContextsContent,
-  settings: SettingsHubContent,
+  settings: () => <SettingsHubContent />,
+  tones: TonesContent,
+};
+
+const TAB_ICONS: Record<TabKey, React.ComponentType<any>> = {
+  home: Home,
+  dictionary: BookText,
+  contexts: WandSparkles,
+  settings: Settings,
+  tones: SlidersHorizontal,
 };
 
 /**
@@ -85,24 +109,53 @@ function TabScene({
   return (
     <Animated.View
       style={[styles.scene, animStyle]}
+      accessibilityElementsHidden={!isActive}
+      importantForAccessibility={isActive ? 'auto' : 'no-hide-descendants'}
       pointerEvents={isActive ? 'auto' : 'none'}>
-      <Component />
+      <Component active={isActive} />
     </Animated.View>
   );
 }
 
 export default function MainAppScreen() {
   const [activeTab, setActiveTab] = useState<TabKey>('home');
+  const playHaptic = useHaptics();
+  const [tabBarRowHeight, setTabBarRowHeight] = useState(0);
   const reducedMotion = useReducedMotion();
+  const insets = useSafeAreaInsets();
+  const tabScale = useSharedValue(1);
 
-  const handleTabChange = useCallback((tab: string) => {
-    setActiveTab(tab as TabKey);
-  }, []);
+  const extraTabBarHeight = tabBarRowHeight
+    ? (tabBarRowHeight + 2 * TAB_BAR_BORDER_WIDTH) * TAB_BAR_HEIGHT_INCREASE
+    : 0;
+  const tabBarHeight = 96 + Math.max(0, insets.bottom) + extraTabBarHeight;
+
+  const tabBarAnimStyle = useAnimatedStyle(() => ({
+    transform: [{scale: tabScale.value}],
+  }));
+
+  const handleTabPress = (nextTab: TabKey) => {
+    if (nextTab === activeTab) {
+      return;
+    }
+    playHaptic();
+    setActiveTab(nextTab);
+    if (!reducedMotion) {
+      tabScale.value = withTiming(0.985, {duration: 90}, finished => {
+        if (finished) {
+          tabScale.value = withSpring(1, {
+            damping: Theme.spring.damping,
+            stiffness: Theme.spring.stiffness,
+            mass: Theme.spring.mass,
+          });
+        }
+      });
+    }
+  };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="light-content" />
-      <View style={styles.content}>
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <View style={[styles.content, {paddingBottom: tabBarHeight}]}>
         {TAB_KEYS.map(key => (
           <TabScene
             key={key}
@@ -112,8 +165,54 @@ export default function MainAppScreen() {
           />
         ))}
       </View>
-      <DictationControls />
-      <FloatingPill activeTab={activeTab} onTabChange={handleTabChange} />
+
+      <SafeAreaView style={styles.tabBarSafe} edges={['bottom']}>
+        <Animated.View
+          style={[
+            styles.tabBar,
+            {paddingVertical: extraTabBarHeight / 2},
+            tabBarAnimStyle,
+          ]}>
+          <View
+            style={styles.tabBarRow}
+            onLayout={event =>
+              setTabBarRowHeight(event.nativeEvent.layout.height)
+            }>
+            {TAB_KEYS.map(key => {
+              const isActive = activeTab === key;
+              const color = isActive
+                ? Theme.colors.orange
+                : Theme.colors.textSecondary;
+              const Icon = TAB_ICONS[key];
+              const compactSettings =
+                key === 'settings' && Platform.OS === 'android';
+              return (
+                <React.Fragment key={key}>
+                  {compactSettings && <View style={styles.tabDivider} />}
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{selected: isActive}}
+                    accessibilityLabel={TAB_LABELS[key]}
+                    onPress={() => handleTabPress(key)}
+                    style={({pressed}) => [
+                      styles.tabButton,
+                      compactSettings && styles.compactSettingsButton,
+                      isActive && styles.tabButtonActive,
+                      pressed && styles.tabButtonPressed,
+                    ]}>
+                    <Icon color={color} size={22} />
+                    {!compactSettings && (
+                      <Text style={[styles.tabLabel, {color}]}>
+                        {TAB_LABELS[key]}
+                      </Text>
+                    )}
+                  </Pressable>
+                </React.Fragment>
+              );
+            })}
+          </View>
+        </Animated.View>
+      </SafeAreaView>
     </SafeAreaView>
   );
 }
@@ -126,7 +225,55 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
   },
+  tabBarSafe: {
+    backgroundColor: 'transparent',
+    paddingHorizontal: Theme.spacing.lg,
+    paddingBottom: Theme.spacing.sm,
+  },
+  tabBar: {
+    paddingHorizontal: Theme.spacing.sm,
+    borderWidth: TAB_BAR_BORDER_WIDTH,
+    borderColor: Theme.colors.border,
+    borderRadius: Theme.borderRadius.pill,
+    backgroundColor: Theme.colors.surface,
+    ...Theme.shadows.morphicOuter,
+  },
+  tabBarRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    paddingVertical: Theme.spacing.sm,
+  },
+  tabButton: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: Theme.borderRadius.pill,
+    paddingVertical: Theme.spacing.xs,
+  },
+  compactSettingsButton: {
+    flex: 0,
+    width: 48,
+    marginLeft: Theme.spacing.xs,
+  },
+  tabDivider: {
+    width: 1,
+    height: 28,
+    marginHorizontal: Theme.spacing.xs,
+    backgroundColor: Theme.colors.border,
+  },
+  tabButtonActive: {
+    backgroundColor: Theme.colors.surfaceSecondary,
+  },
+  tabButtonPressed: {
+    opacity: 0.7,
+  },
+  tabLabel: {
+    marginTop: Theme.spacing.xs,
+    fontSize: 12,
+    fontFamily: Theme.typography.interMedium,
+  },
   scene: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
 });
