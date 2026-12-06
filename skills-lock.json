@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "skills": {
+    "architecture-patterns": {
+      "source": "groupzer0/vs-code-agents",
+      "sourceType": "github",
+      "skillPath": "vs-code-agents/skills/architecture-patterns/SKILL.md",
+      "computedHash": "f5478687ed17b94589ad757a8652a5e2466dfa079f1de4ad3038fae818bd269b"
+    },
+    "code-review-checklist": {
+      "source": "groupzer0/vs-code-agents",
+      "sourceType": "github",
+      "skillPath": "vs-code-agents/skills/code-review-checklist/SKILL.md",
+      "computedHash": "29b33ec22e3c73556f339ddef7e09b05a8e528bccd6e42c00ee3d63f8d39a864"
+    },
+    "code-review-standards": {
+      "source": "groupzer0/vs-code-agents",
+      "sourceType": "github",
+      "skillPath": "vs-code-agents/skills/code-review-standards/SKILL.md",
+      "computedHash": "c1e2308477e5c31f4bb900f207216785ac69c817551abe60ba96be1593061d16"
+    },
+    "engineering-standards": {
+      "source": "groupzer0/vs-code-agents",
+      "sourceType": "github",
+      "skillPath": "vs-code-agents/skills/engineering-standards/SKILL.md",
+      "computedHash": "56773f0d1ecb8ff8cda0bf7d7fdcd0f84e5c6b15a4ff187f1327656d3a130b3c"
+    },
+    "memory-contract": {
+      "source": "groupzer0/vs-code-agents",
+      "sourceType": "github",
+      "skillPath": "vs-code-agents/skills/memory-contract/SKILL.md",
+      "computedHash": "5aea0439a98f85a489dfc1227f55c5d4c43ca551d7f332615820dc2d15df9dff"
+    },
+    "release-procedures": {
+      "source": "groupzer0/vs-code-agents",
+      "sourceType": "github",
+      "skillPath": "vs-code-agents/skills/release-procedures/SKILL.md",
+      "computedHash": "1a7d26b0b422fdd6740c1436ccfcbc00d7d33208bb4ccbc07e97a691fb58cec1"
+    },
+    "security-patterns": {
+      "source": "groupzer0/vs-code-agents",
+      "sourceType": "github",
+      "skillPath": "vs-code-agents/skills/security-patterns/SKILL.md",
+      "computedHash": "cd5d02e23512d915726c9d339c11d16eeebbb9580671cf341773a74a85446764"
+    },
+    "testing-patterns": {
+      "source": "groupzer0/vs-code-agents",
+      "sourceType": "github",
+      "skillPath": "vs-code-agents/skills/testing-patterns/SKILL.md",
+      "computedHash": "829468f51cb00abcc778cac0bca5738a1c0b6003ec5bb9908004497267d37671"
+    }
+  }
+}

@@ -539,13 +539,14 @@ export const HISTORY_PAGE_SIZE = 50;
 export async function fetchTranscriptions(
   accountId: string,
   limit: number,
+  startOffset = 0,
 ): Promise<TranscriptionHistoryItem[]> {
   const maximumPageSize = 250;
   const pages = await Promise.all(
     Array.from(
       {length: Math.ceil(limit / maximumPageSize)},
       async (_, page) => {
-        const offset = page * maximumPageSize;
+        const offset = startOffset + page * maximumPageSize;
         const {data, error} = await supabase
           .from('transcriptions')
           .select(
@@ -554,7 +555,7 @@ export async function fetchTranscriptions(
           .eq('user_id', accountId)
           .order('created_at', {ascending: false})
           .order('id', {ascending: false})
-          .range(offset, Math.min(offset + maximumPageSize, limit) - 1);
+          .range(offset, Math.min(offset + maximumPageSize, startOffset + limit) - 1);
         if (error) {
           throw error;
         }

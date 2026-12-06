@@ -168,6 +168,41 @@ describe('Mobile dictation pause', () => {
     expect(app.root.findAllByType(Pressable)).toHaveLength(0);
   });
 
+  it('scans older language history in non-overlapping pages', async () => {
+    const history = Array.from({length: 120}, (_, index) => ({
+      ...savedTranscript,
+      id: `history-${index}`,
+      timestamp: 120 - index,
+      language: index === 110 ? 'fr' : 'en',
+    }));
+    jest.mocked(database.fetchTranscriptions).mockImplementation(
+      async (_accountId, limit, offset = 0) => history.slice(offset, offset + limit),
+    );
+
+    await renderHome();
+
+    expect(database.fetchTranscriptions).toHaveBeenCalledTimes(3);
+    expect(database.fetchTranscriptions).toHaveBeenNthCalledWith(1, 'shared-account', 51);
+    expect(database.fetchTranscriptions).toHaveBeenNthCalledWith(2, 'shared-account', 50, 51);
+    expect(database.fetchTranscriptions).toHaveBeenNthCalledWith(3, 'shared-account', 50, 101);
+  });
+
+  it('requests the correct inclusive ranges for an offset history query', async () => {
+    const historyQuery = {
+      select: jest.fn().mockReturnThis(),
+      eq: jest.fn().mockReturnThis(),
+      order: jest.fn().mockReturnThis(),
+      range: jest.fn().mockResolvedValue({data: [], error: null}),
+    };
+    jest.mocked(supabase.from).mockReturnValue(
+      historyQuery as unknown as ReturnType<typeof supabase.from>,
+    );
+    const actualDatabase = jest.requireActual<typeof database>('../src/services/database');
+    await actualDatabase.fetchTranscriptions('shared-account', 300, 51);
+    expect(historyQuery.range.mock.calls).toEqual([[51, 300], [301, 350]]);
+    await renderHome();
+  });
+
   it('starts with Google sign-in and keeps the welcome screen on cancellation', async () => {
     jest.mocked(googleSignIn).mockResolvedValueOnce({status: 'cancelled'});
     jest.mocked(googleSignIn).mockResolvedValueOnce({status: 'signedIn', user});

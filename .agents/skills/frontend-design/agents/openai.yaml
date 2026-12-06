@@ -1,0 +1,9 @@
+interface:
+  display_name: "Front-end"
+  short_description: "Distinctive, production-grade UI design"
+  brand_color: "#0B1220"
+  default_prompt: "Use $frontend-design to design and implement a distinctive, production-grade frontend UI for the following requirements:"
+
+policy:
+  allow_implicit_invocation: true
+

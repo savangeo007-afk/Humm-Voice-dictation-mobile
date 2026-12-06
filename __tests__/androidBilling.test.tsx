@@ -163,6 +163,9 @@ describe('Android subscription choices', () => {
   it('uses the recurring base plans and calculates annual savings from Play prices', () => {
     const plans = playPlans([product]);
     expect(plans.monthly?.offerToken).toBe('monthly-token');
+    expect(billingCycleText(plans, 'monthly')).toBe(
+      'Billed monthly · Auto-renews in Google Play',
+    );
     expect(billingCycleText(plans, 'annual')).toContain('Save 20%');
     expect(
       billingCycleText(
@@ -170,6 +173,12 @@ describe('Android subscription choices', () => {
         'annual',
       ),
     ).not.toContain('Save');
+  });
+
+  it('explains when the billing service endpoint is unavailable', () => {
+    expect(new BillingRequestError(404).message).toBe(
+      'The billing service is not available yet. Please try again later.',
+    );
   });
 
   it('sends the old token and Play product replacement mode for an upgrade', () => {

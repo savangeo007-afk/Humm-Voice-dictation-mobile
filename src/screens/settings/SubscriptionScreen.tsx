@@ -110,7 +110,7 @@ export default function SubscriptionScreen({
   const subscription = page?.subscription;
   const action = subscriptionAction(page, period, hasUnverifiedPayment);
   const plan = plans[period];
-  const cycle = billingCycleText(plans, 'annual');
+  const cycle = billingCycleText(plans, period);
   const needsOffer = action.kind === 'buy' || action.kind === 'upgrade';
   const showPaypal =
     subscription &&
@@ -296,10 +296,10 @@ export default function SubscriptionScreen({
               ))}
             </View>
             <View style={styles.planHeader}>
-              {plans.annual ? (
+              {plan ? (
                 <>
                   <Text style={styles.price}>
-                    {plans.annual.formattedPrice}
+                    {plan.formattedPrice}
                   </Text>
                   <Text style={styles.secondary}>{cycle}</Text>
                 </>
@@ -654,7 +654,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     borderColor: Theme.colors.border,
-    backgroundColor: Theme.colors.background,
+    backgroundColor: Theme.colors.surfaceSecondary,
     padding: Theme.spacing.md,
     justifyContent: 'center',
     gap: 5,

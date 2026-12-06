@@ -31,6 +31,8 @@ export class BillingRequestError extends Error {
       (code && BILLING_ERRORS[code]) ||
         (status === 401
           ? BILLING_ERRORS.UNAUTHENTICATED
+          : status === 404
+          ? 'The billing service is not available yet. Please try again later.'
           : status === 409
           ? 'There is already a subscription or payment in progress. Check your billing status.'
           : status === 0 || status >= 500

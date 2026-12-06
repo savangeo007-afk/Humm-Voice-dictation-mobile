@@ -499,7 +499,9 @@ export function AppProvider({
             unavailable ? previous : history.length > limit,
           );
           let languageEntries = history;
-          let languageLimit = limit + 1;
+          let lastPageSize = history.length;
+          let pageSize = limit + 1;
+          let nextOffset = history.length;
           const countLanguages = (items: TranscriptionHistoryItem[]) =>
             new Set(
               items
@@ -508,15 +510,20 @@ export function AppProvider({
                 .filter(language => /^[a-z]{2,3}$/.test(language) && language !== 'auto'),
             ).size;
           while (
-            languageEntries.length === languageLimit &&
+            !unavailable && lastPageSize === pageSize &&
             countLanguages(languageEntries) < 4
           ) {
-            languageLimit += HISTORY_PAGE_SIZE;
             try {
-              languageEntries = await fetchTranscriptions(
+              const nextPage = await fetchTranscriptions(
                 accountId,
-                languageLimit,
+                HISTORY_PAGE_SIZE,
+                nextOffset,
               );
+              pageSize = HISTORY_PAGE_SIZE;
+              lastPageSize = nextPage.length;
+              nextOffset += nextPage.length;
+              const knownIds = new Set(languageEntries.map(item => item.id));
+              languageEntries = [...languageEntries, ...nextPage.filter(item => !knownIds.has(item.id))];
             } catch {
               break;
             }
